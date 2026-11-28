@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
+First release, by extrdd. Documentation: <https://extrdd.com/docs/pocketknife>.
+
 ### Added
 - Repository scaffold, MIT license, CI (ruff + pytest).
 - Shared library `pocketknife`: 2D hull, minimum rectangle, polylabel, region
@@ -25,6 +29,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
   `pkRebuildCurves`, `pkFootprint`. Logic in `curvegraph`, `intervals`,
   `polyfit` and `footprint`, Rhino side in `rhinocurves`, `rhinoclip`,
   `rhinorebuild` and `rhinofootprint`.
+
+- Release script `tools/release.py` (`check`, `test`, `publish`): checks the
+  version, `CHANGELOG.md` and the local build, then tags, creates the GitHub
+  release and pushes to Yak. Documented in `docs/releasing.md`.
+- `pkInfo`: opens the documentation at extrdd.com and prints the version and
+  the loaded commands.
 
 ### Fixed
 - `pkCopyToLayerCopy`: selected layers below another selected layer no longer split the copied tree.

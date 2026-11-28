@@ -62,6 +62,8 @@ Do this only after the user approves the prototype in Rhino:
 | `pkClipCurves` | `commands/pkClipCurves.py`, GH `grasshopper/pkClipCurves.py` | `specs/2026-11-27-pkClipCurves-design.md`, `plans/2026-11-27-pkClipCurves.md` | Promoted (2026-11-28); the user regenerates and builds the plug-in |
 | `pkRebuildCurves` | `commands/pkRebuildCurves.py`, GH `grasshopper/pkRebuildCurves.py` | `specs/2026-11-27-pkRebuildCurves-design.md`, `plans/2026-11-28-pkRebuildCurves.md` | Promoted (2026-11-28); the user regenerates and builds the plug-in |
 | `pkFootprint` | `commands/pkFootprint.py`, GH `grasshopper/pkFootprint.py` | `specs/2026-11-28-pkFootprint-design.md`, `plans/2026-11-28-pkFootprint.md` | Promoted (2026-11-28); the user regenerates and builds the plug-in |
+| `pkInfo` | `commands/pkInfo.py` (no GH) | `specs/2026-11-28-pkInfo-design.md`, `plans/2026-11-28-pkInfo.md` | Promoted (2026-11-28) |
+| Release script | `tools/release.py`, logic in `tools/releasing.py` | `specs/2026-11-28-release-script-design.md`, `plans/2026-11-28-release-script.md` | Done; see `docs/releasing.md` |
 | Read/Write CSV | — | — | Dropped (LunchBox is enough) |
 
 ### What each command does

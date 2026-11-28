@@ -6,7 +6,7 @@ Writes two files in ``project/``:
 * ``pocketknife.gh``: one Python 3 Script component per file in
   ``grasshopper/``, with the nickname, inputs (type hint, access) and outputs
   listed in ``COMPONENTS`` (the same as ``grasshopper/README.md``).
-* ``pocketknife.rhproj``: the project, with the ten commands in ``commands/``,
+* ``pocketknife.rhproj``: the project, with the eleven commands in ``commands/``,
   the Grasshopper components from ``pocketknife.gh``, the ``pocketknife``
   library from ``src/`` and the SVG icons from ``icons/svg/``.
 
@@ -43,13 +43,13 @@ DESCRIPTION = (
     "components (layers, inner points, minimum bounding boxes and "
     "rectangles, curve cleaning, clipping and rebuilding, footprints)."
 )
-AUTHOR = "Angelo"
-# RhinoCode needs an email for the author; the GitHub no-reply address keeps
-# a personal one out of the public package.
-AUTHOR_EMAIL = "203355151+angelodesole@users.noreply.github.com"
+AUTHOR = "extrdd"
+AUTHOR_EMAIL = "hello@extrdd.com"
+AUTHOR_WEBSITE = "https://extrdd.com"
 LICENSE = "MIT"
 COPYRIGHT = "Copyright (c) 2026 Pocket Knife contributors"
-URL = "https://github.com/angelodesole/pocketknife-plugin"
+# Plug-in documentation, also opened by pkInfo.
+URL = "https://extrdd.com/docs/pocketknife"
 GH_CATEGORY = "Pocket Knife"
 GH_SUBCATEGORY = "Geometry"
 
@@ -64,6 +64,7 @@ COMMANDS = (
     "pkClipCurves",
     "pkRebuildCurves",
     "pkFootprint",
+    "pkInfo",
 )
 
 # name: (instance id, nickname, description, inputs, outputs).
@@ -397,7 +398,7 @@ def build_project():
     identity.License = LICENSE
     identity.Url = Uri(URL)
     identity.Publisher = rc.Projects.PublisherIdentity(
-        AUTHOR_EMAIL, AUTHOR, "", "", "", "", Uri(URL)
+        AUTHOR_EMAIL, AUTHOR, "", "", "", "", Uri(AUTHOR_WEBSITE)
     )
     identity.Image = rp.Rhino3DProjectIdentityImageSet(_svg_set("pocketknife-logo"))
 

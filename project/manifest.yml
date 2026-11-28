@@ -18,9 +18,9 @@ icon: icon.png
 keywords:
 - pocketknife
 - layers
-- bounding box
-- bounding rectangle
-- inner point
+- bounding-box
+- bounding-rectangle
+- inner-point
 - grasshopper
 # Plug-in id (PROJECT_ID in tools/build_project.py): lets Rhino find the
 # package that provides a missing plug-in.

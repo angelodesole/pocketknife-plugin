@@ -143,6 +143,31 @@ def check_yak(names: list[str], manifest: str, version: str) -> None:
             f"The .yak manifest has {actual}, expected {version}. Rebuild with "
             "tools/build_plugin.py."
         )
+    wrong = [k for k in _keywords(manifest) if not _KEYWORD.match(k)]
+    if wrong:
+        raise ReleaseError(
+            f"Yak rejects the manifest keywords {', '.join(map(repr, wrong))}: use "
+            "only letters, numbers, dashes and underscores (project/manifest.yml)."
+        )
+
+
+_KEYWORD = re.compile(r"^(?:[A-Za-z0-9_-]+|guid:[0-9A-Fa-f-]{36})$")
+
+
+def _keywords(manifest: str) -> list[str]:
+    """Returns the items of the ``keywords:`` list of a Yak manifest."""
+    keywords = []
+    inside = False
+    for line in manifest.replace("\r\n", "\n").split("\n"):
+        if re.match(r"^keywords:\s*$", line):
+            inside = True
+        elif inside and line.lstrip().startswith("#"):
+            continue
+        elif inside and line.lstrip().startswith("- "):
+            keywords.append(line.lstrip()[2:].strip().strip("'\""))
+        elif inside:
+            inside = False
+    return keywords
 
 
 def check_git(branch: str, dirty: bool, head: str, upstream: str) -> None:

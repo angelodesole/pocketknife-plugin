@@ -199,3 +199,18 @@ def test_check_tools_reports_both():
         check_tools(yak_found=False, gh_logged_in=False)
     assert "Yak.exe" in str(error.value)
     assert "gh auth login" in str(error.value)
+
+
+def test_check_yak_rejects_keyword_with_space():
+    manifest = MANIFEST.format("0.1.0") + "keywords:\n- pocketknife\n- bounding box\n"
+    with pytest.raises(ReleaseError) as error:
+        check_yak(YAK_FILES, manifest, "0.1.0")
+    assert "bounding box" in str(error.value)
+
+
+def test_check_yak_accepts_dashes_and_guid_keyword():
+    manifest = MANIFEST.format("0.1.0") + (
+        "keywords:\n- bounding-box\n- inner_point\n"
+        "# comment\n- guid:9e3c1f4a-6b2d-4c8e-a5f7-3d1b9e0c7a42\n"
+    )
+    check_yak(YAK_FILES, manifest, "0.1.0")

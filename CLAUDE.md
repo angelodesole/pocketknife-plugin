@@ -56,14 +56,32 @@ Do this only after the user approves the prototype in Rhino:
 
 ## Status
 
+### Releases
+
+- **0.1.0** (2026-11-28): first release, all eleven commands (the six
+  earlier ones plus the four curve commands and `pkInfo`). Tag `v0.1.0`,
+  GitHub release with the `.yak` and a zip of `.rhp`/`.rui`/`.gha`, Yak
+  package `pocketknife` on yak.rhino3d.com.
+- Published as **extrdd** (`hello@extrdd.com`, https://extrdd.com); docs at
+  https://extrdd.com/docs/pocketknife (`DOCS_URL` in `pocketknife/info.py`
+  and `URL` in `tools/build_project.py`, keep them equal).
+- Next release: bump the version in `pyproject.toml` and
+  `src/pocketknife/__init__.py`, move `[Unreleased]` to a dated section in
+  `CHANGELOG.md` (user-facing notes), rebuild, then `tools/release.py`
+  `check` / `test` / `publish` from a clean `main` (see `docs/releasing.md`).
+  A Yak version can never be pushed twice, also on the test server until its
+  nightly wipe.
+
+### Commands
+
 | Command | Source | Design / plan | State |
 |---|---|---|---|
-| `pkCleanCurves` | `commands/pkCleanCurves.py`, GH `grasshopper/pkCleanCurves.py` | `specs/2026-11-25-pkCleanCurves-design.md`, `plans/2026-11-25-pkCleanCurves.md` | Promoted (2026-11-28); the user regenerates and builds the plug-in |
-| `pkClipCurves` | `commands/pkClipCurves.py`, GH `grasshopper/pkClipCurves.py` | `specs/2026-11-27-pkClipCurves-design.md`, `plans/2026-11-27-pkClipCurves.md` | Promoted (2026-11-28); the user regenerates and builds the plug-in |
-| `pkRebuildCurves` | `commands/pkRebuildCurves.py`, GH `grasshopper/pkRebuildCurves.py` | `specs/2026-11-27-pkRebuildCurves-design.md`, `plans/2026-11-28-pkRebuildCurves.md` | Promoted (2026-11-28); the user regenerates and builds the plug-in |
-| `pkFootprint` | `commands/pkFootprint.py`, GH `grasshopper/pkFootprint.py` | `specs/2026-11-28-pkFootprint-design.md`, `plans/2026-11-28-pkFootprint.md` | Promoted (2026-11-28); the user regenerates and builds the plug-in |
-| `pkInfo` | `commands/pkInfo.py` (no GH) | `specs/2026-11-28-pkInfo-design.md`, `plans/2026-11-28-pkInfo.md` | Promoted (2026-11-28) |
-| Release script | `tools/release.py`, logic in `tools/releasing.py` | `specs/2026-11-28-release-script-design.md`, `plans/2026-11-28-release-script.md` | Done; see `docs/releasing.md` |
+| `pkCleanCurves` | `commands/pkCleanCurves.py`, GH `grasshopper/pkCleanCurves.py` | `specs/2026-11-25-pkCleanCurves-design.md`, `plans/2026-11-25-pkCleanCurves.md` | Released in 0.1.0 |
+| `pkClipCurves` | `commands/pkClipCurves.py`, GH `grasshopper/pkClipCurves.py` | `specs/2026-11-27-pkClipCurves-design.md`, `plans/2026-11-27-pkClipCurves.md` | Released in 0.1.0 |
+| `pkRebuildCurves` | `commands/pkRebuildCurves.py`, GH `grasshopper/pkRebuildCurves.py` | `specs/2026-11-27-pkRebuildCurves-design.md`, `plans/2026-11-28-pkRebuildCurves.md` | Released in 0.1.0 |
+| `pkFootprint` | `commands/pkFootprint.py`, GH `grasshopper/pkFootprint.py` | `specs/2026-11-28-pkFootprint-design.md`, `plans/2026-11-28-pkFootprint.md` | Released in 0.1.0 |
+| `pkInfo` | `commands/pkInfo.py` (no GH) | `specs/2026-11-28-pkInfo-design.md`, `plans/2026-11-28-pkInfo.md` | Released in 0.1.0 |
+| Release script | `tools/release.py`, logic in `tools/releasing.py` | `specs/2026-11-28-release-script-design.md`, `plans/2026-11-28-release-script.md` | Done, used for 0.1.0; see `docs/releasing.md` |
 | Read/Write CSV | — | — | Dropped (LunchBox is enough) |
 
 ### What each command does
@@ -135,6 +153,19 @@ Do this only after the user approves the prototype in Rhino:
 
 ### Known minor issues (deferred)
 
+- Release script (`tools/release.py`):
+  - a resumed `publish` does not compare hashes of assets already uploaded;
+  - the tag check sees local tags only (a clashing remote tag makes the push
+    fail before anything is published);
+  - an existing draft release is not published;
+  - no stdin gives a traceback; a failure mid-`publish` prints
+    "Release not ready";
+  - the staleness warning ignores `tools/`; the `build_plugin.py` docstring
+    still says `rh8-any`.
+- Tooling on the user's PC: `uv` is not on PATH (use `py -m uv ...`), and
+  `cairosvg` cannot find Cairo, so `tools/build_icons.py` cannot export PNGs
+  (the SVGs, which Rhino uses, can be written by calling its icon functions).
+  The curve commands and `pkInfo` have no PNG icons.
 - pkClipCurves:
   - Undo not checked in Rhino (two interactive selections cannot be scripted);
   - the probe box test has no tolerance at the outer edge of a mask box;

@@ -6,7 +6,8 @@ Free, open-source plug-in for **Rhino 8** that adds a set of `pk*` commands and
 Grasshopper components. Written in pure Python 3 (CPython 3.9.10, the runtime
 embedded in Rhino 8).
 
-> Status: early development. Not yet published on Yak.
+> Status: version 0.1.0, published on Yak. Documentation:
+> <https://extrdd.com/docs/pocketknife>.
 
 ## Commands
 
@@ -26,7 +27,8 @@ embedded in Rhino 8).
 
 ## Install
 
-Once published: Rhino 8 → `_PackageManager` → search **pocketknife** → Install.
+Rhino 8 → `_PackageManager` → search **pocketknife** → Install, then restart
+Rhino. Run `pkInfo` to check the installed version.
 
 ## Build
 

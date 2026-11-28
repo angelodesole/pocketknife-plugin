@@ -10,14 +10,14 @@
     "name": "PocketKnife",
     "version": "0.1.0",
     "publisher": {
-      "email": "203355151\u002Bangelodesole@users.noreply.github.com",
-      "name": "Angelo",
-      "url": "https://github.com/angelodesole/pocketknife-plugin"
+      "email": "hello@extrdd.com",
+      "name": "extrdd",
+      "url": "https://extrdd.com/"
     },
     "description": "Pocket Knife: free, open-source Rhino 8 commands and Grasshopper components (layers, inner points, minimum bounding boxes and rectangles, curve cleaning, clipping and rebuilding, footprints).",
     "copyright": "Copyright (c) 2026 Pocket Knife contributors",
     "license": "MIT",
-    "url": "https://github.com/angelodesole/pocketknife-plugin",
+    "url": "https://extrdd.com/docs/pocketknife",
     "image": {
       "light": {
         "type": "svg",
@@ -373,6 +373,37 @@
           },
           "dark": {
             "bytes": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAOwgAADsIBFShKgAAAARRJREFUSEvtlEEOwUAUhh3FHUgkpFE3YGFjxbFoxcpCJC5ArCwaJITFWCDpskwy4gIjjwz1\u002BtppBYnES76kaWf\u002Br/Om01TqW5VtnotJwRmhlbGEmWmdZGIsYeIsspSg6Qg5ZHpg3EsCmOxxPTDuL7iz3uwC9B33KjDso1uyPYYpWHyW64i0VgBhk\u002BlSrtj2ifFiL2u9I0m5y4OrixJAIF5VFGT7viZoOUKO2APoNbQDh0QRKaCAvqrJK1fIxoAGnoUK7hKEYXPXL1CTqz0h64MbcO1vb6iAqlL7wCiBf6/wvd8Q\u002BD8GuH67gOItAhVAEXiJVwU6EgsqXf50\u002BHSoPYklyFt8jnsdmzgC\u002BOXiwxcXnPWxugA2IqXaMUtuSgAAAABJRU5ErkJggg==",
+            "width": 24,
+            "height": 24
+          }
+        }
+      }
+    },
+    {
+      "id": "725ee0b6-2cc3-5cd2-83ca-a0ec8602eff1",
+      "language": {
+        "id": "*.*.python",
+        "version": "3.*.*"
+      },
+      "title": "pkInfo",
+      "uri": "../commands/pkInfo.py",
+      "image": {
+        "light": {
+          "type": "svg",
+          "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij4KPGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iOS41IiBmaWxsPSIjZTllY2VmIiBzdHJva2U9IiMzNDNhNDAiIHN0cm9rZS13aWR0aD0iMS4yNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8\u002BPGNpcmNsZSBjeD0iMTIiIGN5PSI3LjQiIHI9IjEuNCIgZmlsbD0iIzMzOWFmMCIvPjxwYXRoIGQ9Ik0xMiAxMC43NSBWMTciIHN0cm9rZT0iIzMzOWFmMCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K"
+        },
+        "dark": {
+          "type": "svg",
+          "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij4KPGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iOS41IiBmaWxsPSIjNDk1MDU3IiBzdHJva2U9IiNkZWUyZTYiIHN0cm9rZS13aWR0aD0iMS4yNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8\u002BPGNpcmNsZSBjeD0iMTIiIGN5PSI3LjQiIHI9IjEuNCIgZmlsbD0iIzMzOWFmMCIvPjxwYXRoIGQ9Ik0xMiAxMC43NSBWMTciIHN0cm9rZT0iIzMzOWFmMCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K"
+        },
+        "rendered": {
+          "light": {
+            "bytes": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAOwgAADsIBFShKgAAAAb5JREFUSEvdlb9KA0EQxu8RfJcE0Zh4FxOSmChGizT6Bj6AFor/ChvRImA0RQq1tBCsNEKEFIKFRRorBRshIJyFCIKw8ruwGie33qWw0IEPhp2Zb\u002BZmZvcs61\u002BLbdsD0ZizMprOnzmZwn005iiAzhk2fGRcKBmM28WhROolU5h\u002B29jcUvu1A1VvND2gc4YNn8iI7ch4o1BRYmx8l0q3yxXVfnJ/BD74EhPqa\u002BKpXGWqNPt6dX3TQ2YCvsQQK/m\u002BCW2hGj/y1oOr8kcdoEs7McQa28Xn0U9TW05aropUnz2gSzsgFg7fVkWG7VWGJoM07h5dNX/aAbq0a8ABl\u002BS37HT\u002BnM2QAd2gclP1GgtLayqZnTyW/Ba7zfrJAA36rlvkNwMNOOCS/BYDYsdlgEb99isBurR/\u002BjWa3rAl/\u002B8nCGpR2ATGFgUNOWwC45BZrezEjHFNwyaAw39NAy5amATExpO5tu9FQ7jmpqeCy6UT\u002BF20wKdCCw9WsTTn\u002B9hBbCJPpHLvgY8dwufhSDU75b0eMgl88CXG2Bo/4VOZCUNbXF5X1dqhurhsekDnDFvfP5xuoSI2grWTv0zOsPVV9Z\u002BUDyvRBOuhP7gcAAAAAElFTkSuQmCC",
+            "width": 24,
+            "height": 24
+          },
+          "dark": {
+            "bytes": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAOwgAADsIBFShKgAAAAb5JREFUSEvdlb9KA0EQxu8RfJcE0Zh4FxOSmChGizT6Bj6AFor/ChvRImA0RQq1tBCsNEKEFIKFRRorBRshIJyFCIKw8ruwGie33qWw0IEPhp2Zb\u002BZmZvcs61\u002BLbdsD0ZizMprOnzmZwn005iiAzhk2fGRcKBmM28WhROolU5h\u002B29jcUvu1A1VvND2gc4YNn8iI7ch4o1BRYmx8l0q3yxXVfnJ/BD74EhPqa\u002BKpXGWqNPt6dX3TQ2YCvsQQK/m\u002BCW2hGj/y1oOr8kcdoEs7McQa28Xn0U9TW05aropUnz2gSzsgFg7fVkWG7VWGJoM07h5dNX/aAbq0a8ABl\u002BS37HT\u002BnM2QAd2gclP1GgtLayqZnTyW/Ba7zfrJAA36rlvkNwMNOOCS/BYDYsdlgEb99isBurR/\u002BjWa3rAl/\u002B8nCGpR2ATGFgUNOWwC45BZrezEjHFNwyaAw39NAy5amATExpO5tu9FQ7jmpqeCy6UT\u002BF20wKdCCw9WsTTn\u002B9hBbCJPpHLvgY8dwufhSDU75b0eMgl88CXG2Bo/4VOZCUNbXF5X1dqhurhsekDnDFvfP5xuoSI2grWTv0zOsPVV9Z\u002BUDyvRBOuhP7gcAAAAAElFTkSuQmCC",
             "width": 24,
             "height": 24
           }

@@ -7,13 +7,14 @@
 name: pocketknife
 version: {version}
 authors:
-- Angelo
+- extrdd
 description: >
   Free, open-source Rhino 8 commands and Grasshopper components: layer color
   from material, copy to a mirrored layer structure, inner point (pole of
-  inaccessibility), minimum bounding box, minimum bounding rectangle and
-  orient to minimum rectangle.
-url: https://github.com/angelodesole/pocketknife-plugin
+  inaccessibility), minimum bounding box, minimum bounding rectangle, orient
+  to minimum rectangle, clean, clip and rebuild curves (Make2D, Revit,
+  SketchUp), and footprints of many objects with real holes.
+url: https://extrdd.com/docs/pocketknife
 icon: icon.png
 keywords:
 - pocketknife
@@ -21,6 +22,12 @@ keywords:
 - bounding-box
 - bounding-rectangle
 - inner-point
+- curves
+- make2d
+- clipping
+- rebuild
+- footprint
+- outline
 - grasshopper
 # Plug-in id (PROJECT_ID in tools/build_project.py): lets Rhino find the
 # package that provides a missing plug-in.

@@ -22,6 +22,7 @@ embedded in Rhino 8).
 | [`pkClipCurves`](docs/commands/pkClipCurves.md) | Clip curves with mask shapes, keeping the inside or the outside. | ✓ |
 | [`pkRebuildCurves`](docs/commands/pkRebuildCurves.md) | Rebuild faceted curves into lines, true arcs and minimal NURBS. | ✓ |
 | [`pkFootprint`](docs/commands/pkFootprint.md) | Closed union outline of many objects on a plane, with real holes. | ✓ |
+| [`pkInfo`](docs/commands/pkInfo.md) | Open the Pocket Knife documentation; print version and commands. | – |
 
 ## Install
 

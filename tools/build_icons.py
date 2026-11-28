@@ -247,6 +247,18 @@ def icon_footprint(t: dict) -> str:
     return _svg(blocks + outline)
 
 
+def icon_info(t: dict) -> str:
+    """Information sign: a disc with an "i" pointing to the documentation."""
+    line, fill = t["line"], t["fill"]
+    disc = f'<circle cx="12" cy="12" r="9.5" fill="{fill}" stroke="{line}" {STROKE}/>'
+    letter = (
+        f'<circle cx="12" cy="7.4" r="1.4" fill="{BLUE}"/>'
+        f'<path d="M12 10.75 V17" stroke="{BLUE}" stroke-width="2.4" '
+        'stroke-linecap="round"/>'
+    )
+    return _svg(disc + letter)
+
+
 COMMAND_ICONS = {
     "pkLayerColorFromMaterial": icon_layer_color_from_material,
     "pkCopyToLayerCopy": icon_copy_to_layer_copy,
@@ -258,6 +270,7 @@ COMMAND_ICONS = {
     "pkClipCurves": icon_clip_curves,
     "pkRebuildCurves": icon_rebuild_curves,
     "pkFootprint": icon_footprint,
+    "pkInfo": icon_info,
 }
 
 

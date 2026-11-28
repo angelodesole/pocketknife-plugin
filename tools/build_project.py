@@ -6,7 +6,7 @@ Writes two files in ``project/``:
 * ``pocketknife.gh``: one Python 3 Script component per file in
   ``grasshopper/``, with the nickname, inputs (type hint, access) and outputs
   listed in ``COMPONENTS`` (the same as ``grasshopper/README.md``).
-* ``pocketknife.rhproj``: the project, with the ten commands in ``commands/``,
+* ``pocketknife.rhproj``: the project, with the eleven commands in ``commands/``,
   the Grasshopper components from ``pocketknife.gh``, the ``pocketknife``
   library from ``src/`` and the SVG icons from ``icons/svg/``.
 
@@ -64,6 +64,7 @@ COMMANDS = (
     "pkClipCurves",
     "pkRebuildCurves",
     "pkFootprint",
+    "pkInfo",
 )
 
 # name: (instance id, nickname, description, inputs, outputs).

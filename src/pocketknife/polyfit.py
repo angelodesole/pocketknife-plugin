@@ -1329,3 +1329,16 @@ def rebuild(
         )
         pieces.append(fit_free(rp, tol, t_start, t_end))
     return pieces
+
+
+def keep_input(before: int, after: int) -> bool:
+    """Whether the input curve should be kept instead of its rebuild.
+
+    Args:
+        before: Control points of the input curve.
+        after: Control points of the rebuilt curve.
+
+    Returns:
+        True when the rebuild is heavier than the input.
+    """
+    return after > before

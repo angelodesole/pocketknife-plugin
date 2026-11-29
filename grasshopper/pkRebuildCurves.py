@@ -41,9 +41,10 @@ corner = 45.0 if A is None else max(1.0, min(179.0, float(A)))  # noqa: F821
 
 out, failed = [], 0
 for curve in curves:
-    result, _ = rebuild_curve(curve, tolerance, corner)
+    result, kinds = rebuild_curve(curve, tolerance, corner)
     if result is None:
-        failed += 1
+        if kinds != ["kept"]:
+            failed += 1
         result = curve.DuplicateCurve()
     out.append(result)
 if failed:

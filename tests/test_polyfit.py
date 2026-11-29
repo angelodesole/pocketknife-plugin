@@ -15,6 +15,7 @@ from pocketknife.polyfit import (
     find_corners,
     fit_free,
     fit_with,
+    keep_input,
     max_deviation,
     partition,
     rebuild,
@@ -501,3 +502,9 @@ def test_residual_non_increasing_as_knots_are_added():
         assert residual <= previous + 1e-12
         previous = residual
         knots = sorted(knots + [u])
+
+
+def test_keep_input():
+    assert keep_input(37, 38) is True
+    assert keep_input(37, 37) is False
+    assert keep_input(37, 9) is False

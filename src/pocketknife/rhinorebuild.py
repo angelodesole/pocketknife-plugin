@@ -9,7 +9,7 @@ import math
 
 import Rhino.Geometry as rg
 
-from pocketknife.polyfit import rebuild
+from pocketknife.polyfit import keep_input, rebuild
 
 
 def _tuple(p) -> tuple:
@@ -178,7 +178,9 @@ def rebuild_curve(curve: rg.Curve, tol: float, corner_angle_deg: float):
         corner_angle_deg: Corner angle in degrees.
 
     Returns:
-        ``(curve or None, kinds)`` where ``kinds`` lists the piece kinds.
+        ``(curve or None, kinds)`` where ``kinds`` lists the piece kinds. When
+        the rebuild has more control points than the input, the result is
+        ``(None, ["kept"])``: the caller keeps the input.
     """
     if curve.IsLinear(tol) and not curve.IsClosed:
         return rg.LineCurve(curve.PointAtStart, curve.PointAtEnd), ["line"]
@@ -192,4 +194,9 @@ def rebuild_curve(curve: rg.Curve, tol: float, corner_angle_deg: float):
     pieces = rebuild(vertices, closed, tol, math.radians(corner_angle_deg), forced)
     if not pieces:
         return None, []
-    return pieces_to_curve(pieces), [kind for kind, _ in pieces]
+    result = pieces_to_curve(pieces)
+    if result is not None and keep_input(
+        control_point_count(curve), control_point_count(result)
+    ):
+        return None, ["kept"]
+    return result, [kind for kind, _ in pieces]

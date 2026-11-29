@@ -48,12 +48,15 @@ def main():
     tol = values["Tolerance"]
 
     kinds = Counter()
-    before = after = failed = 0
+    before = after = failed = heavier = 0
     undo = doc.BeginUndoRecord("pkRebuildCurves")
     added = []
     for obj in objects:
         curve = obj.Geometry
         result, piece_kinds = rebuild_curve(curve, tol, values["CornerAngle"])
+        if result is None and piece_kinds == ["kept"]:
+            heavier += 1
+            continue
         if result is None:
             failed += 1
             continue
@@ -76,7 +79,8 @@ def main():
     print(
         f"pkRebuildCurves: {len(added)} curves rebuilt: {kinds['line']} lines, "
         f"{kinds['arc'] + kinds['circle']} arcs/circles, {kinds['nurbs']} free; "
-        f"control points {before} -> {after}; {kinds['polyline']} kept faceted."
+        f"control points {before} -> {after}; {kinds['polyline']} kept faceted"
+        f"; {heavier} kept (rebuild heavier)."
     )
     if failed:
         print(f"  {failed} curve(s) could not be rebuilt and were kept as they are.")

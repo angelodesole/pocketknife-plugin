@@ -62,6 +62,10 @@ Do this only after the user approves the prototype in Rhino:
   earlier ones plus the four curve commands and `pkInfo`). Tag `v0.1.0`,
   GitHub release with the `.yak` and a zip of `.rhp`/`.rui`/`.gha`, Yak
   package `pocketknife` on yak.rhino3d.com.
+- **0.1.1** (2026-11-29): `pkRebuildCurves` adaptive-knot fit and keep-input
+  rule (command and GH component). Tag `v0.1.1`, GitHub release and Yak, as
+  0.1.0. The project was not regenerated (`--buildversion` sets the version;
+  `pocketknife.rhproj` still says 0.1.0).
 - Published as **extrdd** (`hello@extrdd.com`, https://extrdd.com); docs at
   https://extrdd.com/docs/pocketknife (`DOCS_URL` in `pocketknife/info.py`
   and `URL` in `tools/build_project.py`, keep them equal).
@@ -78,7 +82,7 @@ Do this only after the user approves the prototype in Rhino:
 |---|---|---|---|
 | `pkCleanCurves` | `commands/pkCleanCurves.py`, GH `grasshopper/pkCleanCurves.py` | `specs/2026-11-25-pkCleanCurves-design.md`, `plans/2026-11-25-pkCleanCurves.md` | Released in 0.1.0 |
 | `pkClipCurves` | `commands/pkClipCurves.py`, GH `grasshopper/pkClipCurves.py` | `specs/2026-11-27-pkClipCurves-design.md`, `plans/2026-11-27-pkClipCurves.md` | Released in 0.1.0 |
-| `pkRebuildCurves` | `commands/pkRebuildCurves.py`, GH `grasshopper/pkRebuildCurves.py` | `specs/2026-11-27-pkRebuildCurves-design.md`, `plans/2026-11-28-pkRebuildCurves.md`; adaptive knots: `specs/2026-11-29-pkRebuildCurves-adaptive-knots-design.md`, `plans/2026-11-29-pkRebuildCurves-adaptive-knots.md` | Released in 0.1.0; adaptive-knot fit promoted (unreleased, in `[Unreleased]`), crescent approved in Rhino 2026-11-29 |
+| `pkRebuildCurves` | `commands/pkRebuildCurves.py`, GH `grasshopper/pkRebuildCurves.py` | `specs/2026-11-27-pkRebuildCurves-design.md`, `plans/2026-11-28-pkRebuildCurves.md`; adaptive knots: `specs/2026-11-29-pkRebuildCurves-adaptive-knots-design.md`, `plans/2026-11-29-pkRebuildCurves-adaptive-knots.md` | Released in 0.1.0; adaptive-knot fit released in 0.1.1 |
 | `pkFootprint` | `commands/pkFootprint.py`, GH `grasshopper/pkFootprint.py` | `specs/2026-11-28-pkFootprint-design.md`, `plans/2026-11-28-pkFootprint.md` | Released in 0.1.0 |
 | `pkInfo` | `commands/pkInfo.py` (no GH) | `specs/2026-11-28-pkInfo-design.md`, `plans/2026-11-28-pkInfo.md` | Released in 0.1.0 |
 | Release script | `tools/release.py`, logic in `tools/releasing.py` | `specs/2026-11-28-release-script-design.md`, `plans/2026-11-28-release-script.md` | Done, used for 0.1.0; see `docs/releasing.md` |

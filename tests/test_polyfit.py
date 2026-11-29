@@ -1,7 +1,9 @@
 """Tests for pocketknife.polyfit."""
 
+import json
 import math
 import time
+from pathlib import Path
 
 import pytest
 
@@ -446,3 +448,34 @@ def test_forced_corner_is_kept():
     pts = turtle([0, 0, 0, 3, 0, 0, 0], step=1.0)  # 3 degree kink at vertex 4
     pieces = rebuild(pts, False, TOL, CORNER, forced_corners=[4])
     assert [p[0] for p in pieces] == ["line", "line"]
+
+
+# Adaptive knots ---------------------------------------------------------------
+
+
+def g1_parabola(n=201):
+    xs = [-1 + 2 * i / (n - 1) for i in range(n)]
+    return [(x, x * x if x < 0 else 3 * x * x, 0.0) for x in xs]
+
+
+def test_g1_joint_needs_few_points():
+    pts = g1_parabola()
+    kind, (degree, ctrl, knots) = fit_free(pts, 0.001, None, None)
+    assert kind == "nurbs" and len(ctrl) <= 10  # 16 before
+    assert max_deviation(pts, degree, ctrl, knots) <= 0.001
+
+
+def test_crescent_never_polyline():
+    path = Path(__file__).parent / "data" / "crescent_0001.json"
+    data = json.loads(path.read_text())
+    pts = [tuple(p) for p in data["v"]]
+    pieces = rebuild(pts, data["closed"], data["tol"], CORNER, data["forced"])
+    assert [k for k, _ in pieces] == ["nurbs", "nurbs"]
+    assert sum(len(d[1]) for _, d in pieces) < 37
+    assert_within(pts, pieces, data["tol"])
+
+
+def test_adaptive_terminates_on_zigzag():
+    pts = [(i * 0.01, 0.003 * (-1) ** i, 0.0) for i in range(60)]
+    kind, _ = fit_free(pts, 0.0001, None, None)
+    assert kind in ("nurbs", "polyline")

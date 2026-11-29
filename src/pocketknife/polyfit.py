@@ -623,31 +623,95 @@ def _project(
     Returns:
         ``(parameters of the closest points, largest distance)``.
     """
+    out, dists = _project_each(points, curve, params, steps)
+    return out, max(dists, default=0.0)
+
+
+def _project_each(
+    points: Sequence[Vec3], curve, params: Sequence[float], steps: int = 4
+) -> tuple[list[float], list[float]]:
+    """``_project`` that returns the distance of every point.
+
+    Returns:
+        ``(parameters of the closest points, their distances)``.
+    """
     degree, ctrl, knots = curve
     d1 = _derivative(degree, ctrl, knots)
     d2 = _derivative(*d1) if d1[0] > 0 else (0, [(0.0, 0.0, 0.0)], [0.0, 1.0])
-    out, worst = [], 0.0
+    if degree >= 2:
+
+        def evaluate(t):
+            return _point_ders(degree, ctrl, d1[1], d2[1], knots, t)
+
+    else:
+
+        def evaluate(t):
+            return (
+                bspline_point(degree, ctrl, knots, t),
+                bspline_point(*d1, t),
+                (0.0, 0.0, 0.0),
+            )
+
+    out, dists = [], []
     for q, u in zip(points, params):
         best_u = u
-        c = bspline_point(degree, ctrl, knots, u)
+        c, c1, c2 = evaluate(u)
         best = _dist(c, q)
         t = u
         for _ in range(steps):
-            c = bspline_point(degree, ctrl, knots, t)
-            c1 = bspline_point(*d1, t)
-            c2 = bspline_point(*d2, t) if d2[1] else (0.0, 0.0, 0.0)
             diff = _sub(c, q)
             f = _dot(diff, c1)
             df = _dot(c1, c1) + _dot(diff, c2)
             if df <= 0.0:
                 break
             t = min(1.0, max(0.0, t - f / df))
-            d = _dist(bspline_point(degree, ctrl, knots, t), q)
+            c, c1, c2 = evaluate(t)
+            d = _dist(c, q)
             if d < best:
                 best, best_u = d, t
         out.append(best_u)
-        worst = max(worst, best)
-    return out, worst
+        dists.append(best)
+    return out, dists
+
+
+def _point_ders(degree, ctrl, ctrl1, ctrl2, knots, u):
+    """Point, first and second derivative of a B-spline of degree >= 2.
+
+    ``ctrl1`` and ``ctrl2`` are the control points of the derivative curves
+    (``_derivative``). The bases of degree ``degree - 1`` and ``degree - 2``
+    are the intermediate rows of the basis triangle at the same span.
+
+    Returns:
+        ``(point, first derivative, second derivative)``.
+    """
+    span = _span(degree, knots, len(ctrl), u)
+    n = [1.0] + [0.0] * degree
+    left = [0.0] * (degree + 1)
+    right = [0.0] * (degree + 1)
+    rows = {0: [1.0]}
+    for j in range(1, degree + 1):
+        left[j] = u - knots[span + 1 - j]
+        right[j] = knots[span + j] - u
+        saved = 0.0
+        for r in range(j):
+            denom = right[r + 1] + left[j - r]
+            temp = n[r] / denom if denom != 0.0 else 0.0
+            n[r] = saved + right[r + 1] * temp
+            saved = left[j - r] * temp
+        n[j] = saved
+        if j >= degree - 2:
+            rows[j] = n[: j + 1]
+    first = span - degree
+    out = []
+    for j, pts in ((degree, ctrl), (degree - 1, ctrl1), (degree - 2, ctrl2)):
+        x = y = z = 0.0
+        for k, b in enumerate(rows[j]):
+            p = pts[first + k]
+            x += b * p[0]
+            y += b * p[1]
+            z += b * p[2]
+        out.append((x, y, z))
+    return out[0], out[1], out[2]
 
 
 def max_deviation(
@@ -708,20 +772,61 @@ def fit_with(
     return _fit_core(points, count, t_start, t_end, tol)[0]
 
 
-def _fit_core(points, count, t_start, t_end, tol):
-    """``fit_with`` that also returns the deviation of its best fit."""
-    count = max(2, count)
-    degree = min(3, count - 1)
+def _fit_core(points, count, t_start, t_end, tol, knots=None):
+    """``fit_with`` that also returns the deviation of its best fit.
+
+    With ``knots`` (a clamped cubic knot vector), the fit uses them instead
+    of averaged knots and ``count`` is ``len(knots) - 4``.
+    """
     params = centripetal_params(points)
-    knots = averaged_knots(params, count, degree)
-    best, best_dev, previous, best_params = None, math.inf, math.inf, params
-    for it in range(MAX_CORRECTIONS + 1):
+    if knots is None:
+        count = max(2, count)
+        degree = min(3, count - 1)
+        knots = averaged_knots(params, count, degree)
+    else:
+        degree = 3
+        count = len(knots) - 4
+    res = _correct(points, params, knots, degree, t_start, t_end, tol)
+    if res is None:
+        return None, math.inf
+    best, best_params, _, best_dev = res
+    if not _well_behaved(points, best_params, best, t_start, t_end, tol or 0.0):
+        best_dev = math.inf
+    return best, best_dev
+
+
+def _correct(points, params, knots, degree, t_start, t_end, tol, steps=None):
+    """Least-squares fit at fixed knots with Hoschek parameter correction.
+
+    Parameters are corrected by projecting the points on each fit until the
+    fit stops improving or, with ``tol``, is clearly in or out.
+
+    Args:
+        points: Points to fit.
+        params: Starting parameters.
+        knots: Full clamped knot vector.
+        degree: Degree.
+        t_start: Unit tangent direction at the start, or None.
+        t_end: Unit tangent direction at the end, or None.
+        tol: Optional tolerance, used only to stop early.
+        steps: Most corrections (``MAX_CORRECTIONS`` by default).
+
+    Returns:
+        ``(fit, params, distances, worst)`` of the best fit, or None if the
+        system is singular at once. ``params`` are the projections the
+        distances were measured at, so ``worst`` bounds the true deviation.
+    """
+    steps = MAX_CORRECTIONS if steps is None else steps
+    count = len(knots) - degree - 1
+    best, previous = None, math.inf
+    for it in range(steps + 1):
         fit = _solve_fit(points, params, knots, count, degree, t_start, t_end)
         if fit is None:
-            return best, best_dev
-        params, dev = _project(points, fit, params, steps=1)
-        if dev < best_dev:
-            best, best_dev, best_params = fit, dev, params
+            return best
+        params, dists = _project_each(points, fit, params, steps=1)
+        dev = max(dists)
+        if best is None or dev < best[3]:
+            best = (fit, params, dists, dev)
         if tol is not None and dev <= 0.5 * tol:
             break
         rate = dev / previous if previous > 0.0 else 0.0
@@ -730,14 +835,10 @@ def _fit_core(points, count, t_start, t_end, tol):
         if tol is not None and it >= 2:
             # Linear convergence: stop if even the remaining iterations at
             # this rate cannot bring the deviation within tolerance.
-            if dev * rate ** (MAX_CORRECTIONS - it) > tol:
+            if dev * rate ** (steps - it) > tol:
                 break
         previous = dev
-    if best is not None and not _well_behaved(
-        points, best_params, best, t_start, t_end, tol or 0.0
-    ):
-        best_dev = math.inf
-    return best, best_dev
+    return best
 
 
 def _well_behaved(points, params, fit, t_start, t_end, tol) -> bool:
@@ -747,19 +848,46 @@ def _well_behaved(points, params, fit, t_start, t_end, tol) -> bool:
     curve between consecutive vertices must stay close to their edge: within
     a quarter of the edge length, or the tolerance if larger.
     """
+    return not _misbehaving(points, params, fit, t_start, t_end, tol, True)
+
+
+def _misbehaving(points, params, fit, t_start, t_end, tol, first=False):
+    """Parameters where a fit loops or cusps (see ``_well_behaved``).
+
+    Args:
+        points: Fitted points.
+        params: Their parameters on the fit.
+        fit: ``(degree, ctrl, knots)``.
+        t_start: Imposed start tangent, or None.
+        t_end: Imposed end tangent, or None.
+        tol: Tolerance.
+        first: Stop at the first problem.
+
+    Returns:
+        One parameter inside each faulty stretch.
+    """
     degree, ctrl, knots = fit
+    bad = []
     if len(ctrl) >= 4:
         if t_start is not None and _dot(_sub(ctrl[1], ctrl[0]), t_start) < 0:
-            return False
+            bad.append(0.0)
+            if first:
+                return bad
         if t_end is not None and _dot(_sub(ctrl[-1], ctrl[-2]), t_end) < 0:
-            return False
+            bad.append(1.0)
+            if first:
+                return bad
     for (a, ua), (b, ub) in zip(zip(points, params), zip(points[1:], params[1:])):
         limit = max(tol, 0.25 * _dist(a, b))
         for f in (0.25, 0.5, 0.75):
-            c = bspline_point(degree, ctrl, knots, ua + f * (ub - ua))
+            u = ua + f * (ub - ua)
+            c = bspline_point(degree, ctrl, knots, u)
             if _point_segment_distance(c, a, b) > limit:
-                return False
-    return True
+                bad.append(u)
+                if first:
+                    return bad
+                break
+    return bad
 
 
 def _solve_fit(points, params, knots, count, degree, t_start, t_end):
@@ -785,27 +913,34 @@ def _solve_fit(points, params, knots, count, degree, t_start, t_end):
             var += 3
     if var == 0:
         return degree, [p0, pn], knots
+    # Per entry and coordinate: (constant, variable or -1, coefficient).
+    # A control point takes at most one variable per coordinate, so the
+    # variables of one row are distinct.
+    coords = []
+    for entry in layout:
+        if entry[0] == "fixed":
+            coords.append([(entry[1][c], -1, 0.0) for c in range(3)])
+        elif entry[0] == "ray":
+            coords.append([(entry[1][c], entry[3], entry[2][c]) for c in range(3)])
+        else:
+            coords.append([(0.0, entry[1] + c, 1.0) for c in range(3)])
     ata = [[0.0] * var for _ in range(var)]
     atb = [0.0] * var
     for q, u in zip(points, params):
         span = _span(degree, knots, count, u)
         basis = _basis(degree, knots, span, u)
+        first = span - degree
         for c in range(3):
-            terms: dict[int, float] = {}
+            items = []
             const = 0.0
             for k, b in enumerate(basis):
                 if b == 0.0:
                     continue
-                entry = layout[span - degree + k]
-                if entry[0] == "fixed":
-                    const += b * entry[1][c]
-                elif entry[0] == "ray":
-                    const += b * entry[1][c]
-                    terms[entry[3]] = terms.get(entry[3], 0.0) + b * entry[2][c]
-                else:
-                    terms[entry[1] + c] = terms.get(entry[1] + c, 0.0) + b
+                k0, v, f = coords[first + k][c]
+                const += b * k0
+                if v >= 0 and f != 0.0:
+                    items.append((v, b * f))
             rhs = q[c] - const
-            items = list(terms.items())
             for i, ci in items:
                 atb[i] += ci * rhs
                 row = ata[i]
@@ -834,40 +969,111 @@ def _solve_fit(points, params, knots, count, degree, t_start, t_end):
     return degree, ctrl, knots
 
 
-def _search(points, tol, t_start, t_end):
-    """Smallest control-point count whose fit is within tol, or None."""
+# Restart a round from centripetal parameters while the previous round was
+# farther than this many tolerances: projections on a coarse fit are poor.
+COLD_START_FACTOR = 10.0
+# Knot removal: a trial whose first solve is farther than this many
+# tolerances is dropped, the others get at most REMOVAL_CORRECTIONS steps.
+REMOVAL_PRECHECK = 2.0
+REMOVAL_CORRECTIONS = 6
+
+
+def _fit_adaptive(points, tol, t_start, t_end):
+    """Cubic fit within tol with few control points, by knot insertion.
+
+    Starts from one cubic span and, round after round, splits at its
+    parameter midpoint every span holding a point beyond ``tol`` or a loop
+    between two points, until the fit is within tolerance. Then drops the
+    inner knots that are not needed.
+
+    Args:
+        points: Points to fit (at least four).
+        tol: Tolerance at the points.
+        t_start: Unit tangent direction imposed at the start, or None.
+        t_end: Unit tangent direction imposed at the end, or None.
+
+    Returns:
+        ``(degree, ctrl, knots)`` within ``tol``, or None.
+    """
     m = len(points)
-    cache = {}
-
-    def ok(n: int):
-        # The projection distance of the fit is an upper bound of the true
-        # deviation, so a pass here is a real pass.
-        if n not in cache:
-            fit, dev = _fit_core(points, n, t_start, t_end, tol)
-            cache[n] = fit if fit is not None and dev <= tol else None
-        return cache[n]
-
-    low, high = 3, None
-    n = 4
-    while n < m:
-        if ok(n):
-            high = n
-            break
-        low = n
-        n *= 2
-    if high is None:
-        if not ok(m):
+    knots = [0.0] * 4 + [1.0] * 4
+    start = centripetal_params(points)
+    params, worst = start, math.inf
+    while True:
+        # Each round starts from the previous projections and, while the
+        # previous fit was coarse, also from scratch; the better fit wins.
+        res = None
+        if worst > COLD_START_FACTOR * tol:
+            res = _correct(points, start, knots, 3, t_start, t_end, tol)
+        if params is not start:
+            warm = _correct(points, params, knots, 3, t_start, t_end, tol)
+            if res is None or (warm is not None and warm[3] < res[3]):
+                res = warm
+        if res is None:
             return None
-        high = m
-    while high - low > 1:
-        mid = (low + high) // 2
-        if ok(mid):
-            high = mid
-        else:
-            low = mid
-    while high > 4 and ok(high - 1):
-        high -= 1
-    return ok(high)
+        fit, params, dists, worst = res
+        count = len(knots) - 4
+        errors: dict[int, float] = {}
+        for u, d in zip(params, dists):
+            if d > tol:
+                k = _span(3, knots, count, u)
+                errors[k] = max(errors.get(k, 0.0), d)
+        for u in _misbehaving(points, params, fit, t_start, t_end, tol):
+            errors[_span(3, knots, count, u)] = math.inf
+        if not errors:
+            break
+        inserts = []
+        for k, err in errors.items():
+            a, b = knots[k], knots[k + 1]
+            mid = 0.5 * (a + b)
+            # A split needs a point on each side, or the system is singular.
+            if any(a <= u < mid for u in params) and any(mid < u <= b for u in params):
+                inserts.append((err, mid))
+        room = m - count
+        if not inserts or room <= 0:
+            return None
+        inserts.sort(reverse=True)
+        knots = sorted(knots + [mid for _, mid in inserts[:room]])
+    return _remove_knots(points, tol, t_start, t_end, fit, params, dists)
+
+
+def _remove_knots(points, tol, t_start, t_end, fit, params, dists):
+    """Drops inner knots, least local error first, while the fit holds.
+
+    Args:
+        points: Fitted points.
+        tol: Tolerance at the points.
+        t_start: Imposed start tangent, or None.
+        t_end: Imposed end tangent, or None.
+        fit: ``(degree, ctrl, knots)`` within ``tol``.
+        params: Parameters of the points on ``fit``.
+        dists: Their distances to ``fit``.
+
+    Returns:
+        The fit with the fewest knots found, within ``tol``.
+    """
+    knots = fit[2]
+
+    def local_error(i):
+        lo, hi = knots[i - 1], knots[i + 1]
+        return max((d for u, d in zip(params, dists) if lo <= u <= hi), default=0.0)
+
+    order = [knots[i] for i in sorted(range(4, len(knots) - 4), key=local_error)]
+    for value in order:
+        trial = [k for k in fit[2] if k != value]
+        res = _correct(points, params, trial, 3, t_start, t_end, tol, 0)
+        if res is None or res[3] > REMOVAL_PRECHECK * tol:
+            continue
+        if res[3] > tol:
+            res = _correct(
+                points, params, trial, 3, t_start, t_end, tol, REMOVAL_CORRECTIONS
+            )
+            if res is None or res[3] > tol:
+                continue
+        if not _well_behaved(points, res[1], res[0], t_start, t_end, tol):
+            continue
+        fit, params, dists, _ = res
+    return fit
 
 
 def fit_free(
@@ -899,7 +1105,7 @@ def fit_free(
             return "nurbs", fit
         return "polyline", (pts,)
     for ts, te in ((t_start, t_end), (None, None)):
-        fit = _search(pts, tol, ts, te)
+        fit = _fit_adaptive(pts, tol, ts, te)
         if fit is not None:
             return "nurbs", fit
         if ts is None and te is None:

@@ -78,7 +78,7 @@ Do this only after the user approves the prototype in Rhino:
 |---|---|---|---|
 | `pkCleanCurves` | `commands/pkCleanCurves.py`, GH `grasshopper/pkCleanCurves.py` | `specs/2026-11-25-pkCleanCurves-design.md`, `plans/2026-11-25-pkCleanCurves.md` | Released in 0.1.0 |
 | `pkClipCurves` | `commands/pkClipCurves.py`, GH `grasshopper/pkClipCurves.py` | `specs/2026-11-27-pkClipCurves-design.md`, `plans/2026-11-27-pkClipCurves.md` | Released in 0.1.0 |
-| `pkRebuildCurves` | `commands/pkRebuildCurves.py`, GH `grasshopper/pkRebuildCurves.py` | `specs/2026-11-27-pkRebuildCurves-design.md`, `plans/2026-11-28-pkRebuildCurves.md` | Released in 0.1.0 |
+| `pkRebuildCurves` | `commands/pkRebuildCurves.py`, GH `grasshopper/pkRebuildCurves.py` | `specs/2026-11-27-pkRebuildCurves-design.md`, `plans/2026-11-28-pkRebuildCurves.md`; adaptive knots: `specs/2026-11-29-pkRebuildCurves-adaptive-knots-design.md`, `plans/2026-11-29-pkRebuildCurves-adaptive-knots.md` | Released in 0.1.0; adaptive-knot fit promoted (unreleased, in `[Unreleased]`), crescent approved in Rhino 2026-11-29 |
 | `pkFootprint` | `commands/pkFootprint.py`, GH `grasshopper/pkFootprint.py` | `specs/2026-11-28-pkFootprint-design.md`, `plans/2026-11-28-pkFootprint.md` | Released in 0.1.0 |
 | `pkInfo` | `commands/pkInfo.py` (no GH) | `specs/2026-11-28-pkInfo-design.md`, `plans/2026-11-28-pkInfo.md` | Released in 0.1.0 |
 | Release script | `tools/release.py`, logic in `tools/releasing.py` | `specs/2026-11-28-release-script-design.md`, `plans/2026-11-28-release-script.md` | Done, used for 0.1.0; see `docs/releasing.md` |
@@ -135,6 +135,8 @@ Do this only after the user approves the prototype in Rhino:
   4. An over-dense NURBS from FitCrv.
   5. A polycurve with a small kink: the kink stays.
   6. Undo.
+  7. A rebuild heavier than its input: kept, not deleted, with DeleteInput=Yes.
+  8. The crescent (G1 chain): two smooth NURBS, no polyline.
 - **pkFootprint**:
   1. A real masterplan: one closed curve per block, courtyards as holes,
      no inner lines.
@@ -172,8 +174,15 @@ Do this only after the user approves the prototype in Rhino:
   - an overlap split by a seam is counted twice in "on boundary";
   - the mask index scan is not sublinear.
 - pkRebuildCurves:
-  - a 500-vertex free run at tolerance 0.001 takes about 7 s;
+  - timings outside Rhino (CPython 3.9, 2026-11-29): a 500-vertex free run
+    takes 0.8 s at 0.001 and 1.1 s at 0.0001; the 1423-vertex crescent at
+    0.0001 takes 2.9 s, 1.8 s of it in the arc detection of `partition`
+    (unchanged since 0.1.0); smooth evenly spaced runs run both the adaptive
+    and the averaged-knot fit (spiral 600 at 0.0001: 1.1 s, 0.5 s in 0.1.0);
   - when the tangent-constrained arc fails, the arc/line join keeps a small kink.
+  - very unevenly spaced vertices (clustered, with wide gaps) can still fall
+    back to a polyline when the fit loops in a gap with no vertex (32 of 300
+    synthetic cases, 152 in 0.1.0).
 - pkFootprint:
   - failed chains made only of segments <= GapTolerance vanish unreported, and
     a source shared by a good loop and a failed chain is output whole as open;

@@ -11,4 +11,4 @@ Rebuilds curves exported badly by Revit, SketchUp or Blender (faceted polylines,
 
 ## Notes
 
-Pieces that meet without a corner are tangent. Prints the number of lines, arcs and free curves and the control points before and after. A curve that cannot be rebuilt is kept as it is. One undo step.
+Pieces that meet without a corner are tangent. Prints the number of lines, arcs and free curves and the control points before and after. A curve that cannot be rebuilt is kept as it is. A curve whose rebuild would have more control points than the input (counted segment by segment, each joint once) is left unchanged, also with `DeleteInput=Yes`, and counted as such in the summary; a curve that is a line, an arc or a circle is always rebuilt as one. One undo step.

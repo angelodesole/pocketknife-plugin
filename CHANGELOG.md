@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+### Changed
+
+- `pkRebuildCurves`: smooth stretches are fitted with adaptive knots, which
+  gather where the curve bends or joins. Free curves need fewer control
+  points, chains of smoothly joined pieces (such as a crescent side) no
+  longer fall back to a polyline, and tangents imposed by neighbouring lines
+  and arcs are kept.
+- `pkRebuildCurves`: a curve whose rebuild would have more control points
+  than the input is left unchanged, also with `DeleteInput=Yes`, and the
+  summary counts it. Lines, arcs and circles are always rebuilt.
+
 ## [0.1.0] - 2026-11-28
 
 First release of Pocket Knife by extrdd: free, open-source commands and

@@ -25,7 +25,7 @@ import Rhino
 import scriptcontext as sc
 import System
 
-from pocketknife.rhinorebuild import control_point_count, rebuild_curve
+from pocketknife.rhinorebuild import KEPT, control_point_count, rebuild_curve
 from pocketknife.rhinoui import get_objects_with_options
 
 
@@ -48,12 +48,15 @@ def main():
     tol = values["Tolerance"]
 
     kinds = Counter()
-    before = after = failed = 0
+    before = after = failed = heavier = 0
     undo = doc.BeginUndoRecord("pkRebuildCurves")
     added = []
     for obj in objects:
         curve = obj.Geometry
         result, piece_kinds = rebuild_curve(curve, tol, values["CornerAngle"])
+        if result is None and piece_kinds == [KEPT]:
+            heavier += 1
+            continue
         if result is None:
             failed += 1
             continue
@@ -73,11 +76,14 @@ def main():
     doc.Objects.UnselectAll()
     for curve_id in added:
         doc.Objects.Select(curve_id)
-    print(
+    summary = (
         f"pkRebuildCurves: {len(added)} curves rebuilt: {kinds['line']} lines, "
         f"{kinds['arc'] + kinds['circle']} arcs/circles, {kinds['nurbs']} free; "
-        f"control points {before} -> {after}; {kinds['polyline']} kept faceted."
+        f"control points {before} -> {after}; {kinds['polyline']} kept faceted"
     )
+    if heavier:
+        summary += f"; {heavier} left unchanged (rebuild heavier)"
+    print(summary + ".")
     if failed:
         print(f"  {failed} curve(s) could not be rebuilt and were kept as they are.")
     doc.Views.Redraw()

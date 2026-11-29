@@ -1,19 +1,30 @@
 """Tests for pocketknife.polyfit."""
 
+import json
 import math
 import time
+from pathlib import Path
 
 import pytest
 
 from pocketknife.polyfit import (
+    _fit_adaptive,
+    _fit_averaged,
+    _solve_fit,
     bspline_point,
+    centripetal_params,
     dedupe,
     find_corners,
     fit_free,
     fit_with,
+    joined_point_count,
+    keep_input,
     max_deviation,
     partition,
     rebuild,
+    schoenberg_whitney,
+    solve,
+    solve_banded,
     turning_angles,
 )
 
@@ -446,3 +457,176 @@ def test_forced_corner_is_kept():
     pts = turtle([0, 0, 0, 3, 0, 0, 0], step=1.0)  # 3 degree kink at vertex 4
     pieces = rebuild(pts, False, TOL, CORNER, forced_corners=[4])
     assert [p[0] for p in pieces] == ["line", "line"]
+
+
+# Adaptive knots ---------------------------------------------------------------
+
+
+def g1_parabola(n=201):
+    xs = [-1 + 2 * i / (n - 1) for i in range(n)]
+    return [(x, x * x if x < 0 else 3 * x * x, 0.0) for x in xs]
+
+
+def test_g1_joint_needs_few_points():
+    pts = g1_parabola()
+    kind, (degree, ctrl, knots) = fit_free(pts, 0.001, None, None)
+    assert kind == "nurbs" and len(ctrl) <= 10  # 16 before
+    assert max_deviation(pts, degree, ctrl, knots) <= 0.001
+
+
+def test_crescent_never_polyline():
+    path = Path(__file__).parent / "data" / "crescent_0001.json"
+    data = json.loads(path.read_text())
+    pts = [tuple(p) for p in data["v"]]
+    pieces = rebuild(pts, data["closed"], data["tol"], CORNER, data["forced"])
+    assert [k for k, _ in pieces] == ["nurbs", "nurbs"]
+    assert sum(len(d[1]) for _, d in pieces) < 37
+    assert_within(pts, pieces, data["tol"])
+
+
+def test_adaptive_terminates_on_zigzag():
+    pts = [(i * 0.01, 0.003 * (-1) ** i, 0.0) for i in range(60)]
+    start = time.perf_counter()
+    kind, data = fit_free(pts, 0.0001, None, None)
+    assert time.perf_counter() - start < 2.0
+    assert kind in ("nurbs", "polyline")
+    if kind == "nurbs":
+        assert max_deviation(pts, *data) <= 0.0001
+
+
+def test_residual_non_increasing_as_knots_are_added():
+    pts = g1_parabola()
+    params = centripetal_params(pts)
+    knots = [0.0] * 4 + [1.0] * 4
+    previous = math.inf
+    for u in (0.5, 0.25, 0.75, 0.6, 0.55, 0.1, 0.9, 0.52):
+        degree, ctrl, _ = _solve_fit(pts, params, knots, len(knots) - 4, 3, None, None)
+        residual = sum(
+            math.dist(q, bspline_point(degree, ctrl, knots, t)) ** 2
+            for q, t in zip(pts, params)
+        )
+        assert residual <= previous + 1e-12
+        previous = residual
+        knots = sorted(knots + [u])
+
+
+def test_keep_input():
+    assert keep_input(37, 38) is True
+    assert keep_input(37, 37) is False
+    assert keep_input(37, 9) is False
+
+
+def test_joined_point_count():
+    assert joined_point_count([2, 2, 2, 4], False) == 7
+    assert joined_point_count([2, 2, 2, 4], True) == 6
+    assert joined_point_count([5], True) == 4  # closed polyline, 4 sides
+    assert joined_point_count([8], False) == 8
+    assert joined_point_count([], False) == 0
+
+
+def _piece_points(piece):
+    kind, data = piece
+    if kind == "line":
+        return 2
+    if kind == "nurbs":
+        return len(data[1])
+    if kind == "polyline":
+        return len(data[0])
+    raise AssertionError(kind)
+
+
+def test_lines_and_smooth_run_not_kept():
+    # Three straight sides, then a smooth wave: a faceted outline.
+    pts = [(0.0, 10.0, 0.0), (0.0, 0.0, 0.0), (10.0, 0.0, 0.0), (10.0, 10.0, 0.0)]
+    for k in range(1, 30):
+        x = 10.0 + 6.0 * k / 29
+        pts.append((x, 10.0 + 0.8 * math.sin(math.pi * (x - 10.0) / 3.0), 0.0))
+    pieces = rebuild(pts, False, TOL, CORNER)
+    assert [k for k, _ in pieces] == ["line", "line", "line", "nurbs"]
+    assert_within(pts, pieces)
+    after = joined_point_count([_piece_points(p) for p in pieces], False)
+    before = joined_point_count([len(pts)], False)
+    assert after < before
+    assert not keep_input(before, after)
+
+
+# Uneven spacing (fuzz case): the parameter midpoint of an error span left
+# every point on one side, so no knot was inserted and the fit fell back to
+# a polyline.
+UNEVEN = [
+    (0.0, -0.377294, 0.0),
+    (0.00062, -0.376638, 0.0),
+    (0.004218, -0.3728, 0.0),
+    (0.024687, -0.350134, 0.0),
+    (0.371406, 0.131092, 0.0),
+    (0.474194, 0.252755, 0.0),
+    (0.752379, 0.376255, 0.0),
+    (0.868828, 0.322324, 0.0),
+    (1.097067, 0.072088, 0.0),
+    (1.254516, -0.148997, 0.0),
+    (1.669995, -0.434583, 0.0),
+    (1.756624, -0.383989, 0.0),
+    (2.463823, 1.068213, 0.0),
+    (2.553561, 1.223097, 0.0),
+    (2.729112, 1.387174, 0.0),
+    (2.928765, 1.316515, 0.0),
+    (3.0, 1.227737, 0.0),
+]
+
+
+def test_uneven_spacing_inserts_at_median():
+    fit = _fit_adaptive(UNEVEN, 0.001, None, None)
+    assert fit is not None
+    assert len(fit[1]) < len(UNEVEN)
+    assert max_deviation(UNEVEN, *fit) <= 0.001
+
+
+def test_schoenberg_whitney():
+    knots = [0.0] * 4 + [0.5] + [1.0] * 4
+    assert schoenberg_whitney([0.0, 0.2, 0.4, 0.6, 1.0], knots)
+    # All points on one side of the inner knot: the last basis is empty.
+    assert not schoenberg_whitney([0.0, 0.1, 0.2, 0.3, 0.4], knots)
+    assert not schoenberg_whitney([0.0, 0.5, 1.0], knots)
+
+
+def spiral(n=600):
+    angles = [k * 30 / (n - 1) for k in range(n)]
+    return [
+        (math.cos(a) * (1 + a * 0.1), math.sin(a) * (1 + a * 0.1), 0.0) for a in angles
+    ]
+
+
+def test_spiral_no_heavier_than_averaged_knots():
+    pts = spiral()
+    kind, fit = fit_free(pts, 0.001, None, None)
+    assert kind == "nurbs"
+    averaged = _fit_averaged(pts, 0.001, None, None, len(pts) + 1)
+    assert averaged is not None
+    assert len(fit[1]) <= len(averaged[1])
+    assert max_deviation(pts, *fit) <= 0.001
+
+
+def test_solve_banded_matches_dense():
+    import random
+
+    rng = random.Random(3)
+    n, width = 30, 4
+    dense = [[0.0] * n for _ in range(n)]
+    for i in range(n):
+        for d in range(1, width + 1):
+            if i + d < n:
+                dense[i][i + d] = dense[i + d][i] = rng.uniform(-1, 1)
+        dense[i][i] = 2.0 * width + rng.random()  # diagonally dominant
+    band = [
+        [dense[i][i + d] if i + d < n else 0.0 for d in range(width + 1)]
+        for i in range(n)
+    ]
+    rhs = [rng.uniform(-5, 5) for _ in range(n)]
+    x = solve_banded(band, rhs)
+    y = solve(dense, rhs)
+    assert x is not None and y is not None
+    assert max(abs(a - b) for a, b in zip(x, y)) < 1e-9
+
+
+def test_solve_banded_rejects_indefinite():
+    assert solve_banded([[1.0, 2.0], [1.0, 0.0]], [1.0, 1.0]) is None

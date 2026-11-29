@@ -31,7 +31,7 @@ def as_list(value):
     return [item for item in items if item is not None]
 
 
-from pocketknife.rhinorebuild import rebuild_curve
+from pocketknife.rhinorebuild import KEPT, rebuild_curve
 from pocketknife.rhinoutil import document_tolerance
 
 # Inputs: C (curves, list), T (float, tolerance), A (float, corner angle deg).
@@ -41,9 +41,10 @@ corner = 45.0 if A is None else max(1.0, min(179.0, float(A)))  # noqa: F821
 
 out, failed = [], 0
 for curve in curves:
-    result, _ = rebuild_curve(curve, tolerance, corner)
+    result, kinds = rebuild_curve(curve, tolerance, corner)
     if result is None:
-        failed += 1
+        if kinds != [KEPT]:
+            failed += 1
         result = curve.DuplicateCurve()
     out.append(result)
 if failed:

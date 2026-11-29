@@ -772,20 +772,12 @@ def fit_with(
     return _fit_core(points, count, t_start, t_end, tol)[0]
 
 
-def _fit_core(points, count, t_start, t_end, tol, knots=None):
-    """``fit_with`` that also returns the deviation of its best fit.
-
-    With ``knots`` (a clamped cubic knot vector), the fit uses them instead
-    of averaged knots and ``count`` is ``len(knots) - 4``.
-    """
+def _fit_core(points, count, t_start, t_end, tol):
+    """``fit_with`` that also returns the deviation of its best fit."""
     params = centripetal_params(points)
-    if knots is None:
-        count = max(2, count)
-        degree = min(3, count - 1)
-        knots = averaged_knots(params, count, degree)
-    else:
-        degree = 3
-        count = len(knots) - 4
+    count = max(2, count)
+    degree = min(3, count - 1)
+    knots = averaged_knots(params, count, degree)
     res = _correct(points, params, knots, degree, t_start, t_end, tol)
     if res is None:
         return None, math.inf
@@ -864,17 +856,18 @@ def _misbehaving(points, params, fit, t_start, t_end, tol, first=False):
         first: Stop at the first problem.
 
     Returns:
-        One parameter inside each faulty stretch.
+        ``(u, ua, ub)`` for each faulty stretch: a faulty parameter and the
+        parameters of the points around it (``u`` itself at the ends).
     """
     degree, ctrl, knots = fit
     bad = []
     if len(ctrl) >= 4:
         if t_start is not None and _dot(_sub(ctrl[1], ctrl[0]), t_start) < 0:
-            bad.append(0.0)
+            bad.append((0.0, 0.0, 0.0))
             if first:
                 return bad
         if t_end is not None and _dot(_sub(ctrl[-1], ctrl[-2]), t_end) < 0:
-            bad.append(1.0)
+            bad.append((1.0, 1.0, 1.0))
             if first:
                 return bad
     for (a, ua), (b, ub) in zip(zip(points, params), zip(points[1:], params[1:])):
@@ -883,7 +876,7 @@ def _misbehaving(points, params, fit, t_start, t_end, tol, first=False):
             u = ua + f * (ub - ua)
             c = bspline_point(degree, ctrl, knots, u)
             if _point_segment_distance(c, a, b) > limit:
-                bad.append(u)
+                bad.append((u, ua, ub))
                 if first:
                     return bad
                 break
@@ -978,13 +971,66 @@ REMOVAL_PRECHECK = 2.0
 REMOVAL_CORRECTIONS = 6
 
 
+def schoenberg_whitney(params: Sequence[float], knots: Sequence[float]) -> bool:
+    """Whether a cubic least-squares fit at these parameters is well posed.
+
+    Schoenberg-Whitney condition: each basis function must hold its own
+    parameter inside its support (the ends of the clamped vector count
+    for the first and last). Otherwise the normal matrix is singular.
+
+    Args:
+        params: Parameters of the fitted points.
+        knots: Full clamped cubic knot vector.
+
+    Returns:
+        True when every basis function can be matched to its own point.
+    """
+    count = len(knots) - 4
+    ts = sorted(params)
+    j, m = 0, len(ts)
+    for i in range(count):
+        lo, hi = knots[i], knots[i + 4]
+        while j < m and ts[j] <= lo and not (i == 0 and ts[j] == lo):
+            j += 1
+        if j == m or (ts[j] >= hi and not (i == count - 1 and ts[j] == hi)):
+            return False
+        j += 1
+    return True
+
+
+def _split_candidates(knots, k, params):
+    """Split parameters for span ``k``, with points on both sides first.
+
+    The midpoint comes first, then the median gap of the points in the
+    span; either is used only when it leaves a point on each side.
+    """
+    lo, hi = knots[k], knots[k + 1]
+    inside = sorted(u for u in params if lo <= u <= hi)
+    out = []
+    mid = 0.5 * (lo + hi)
+    if any(u < mid for u in inside) and any(u > mid for u in inside):
+        out.append(mid)
+    if len(inside) >= 2:
+        # The gap closest to the median that splits distinct parameters.
+        half = len(inside) // 2
+        for i in sorted(range(1, len(inside)), key=lambda i: abs(i - half)):
+            if inside[i - 1] < inside[i]:
+                c = 0.5 * (inside[i - 1] + inside[i])
+                if lo < c < hi and c not in out:
+                    out.append(c)
+                break
+    return out
+
+
 def _fit_adaptive(points, tol, t_start, t_end):
     """Cubic fit within tol with few control points, by knot insertion.
 
-    Starts from one cubic span and, round after round, splits at its
-    parameter midpoint every span holding a point beyond ``tol`` or a loop
-    between two points, until the fit is within tolerance. Then drops the
-    inner knots that are not needed.
+    Starts from one cubic span and, round after round, splits every span
+    holding a point beyond ``tol`` or a loop between two points, until the
+    fit is within tolerance. A span is split at its parameter midpoint or,
+    when that leaves no point on one side, at the median gap of its points;
+    a loop in a span without points splits the spans of the points around
+    it. Then drops the inner knots that are not needed.
 
     Args:
         points: Points to fit (at least four).
@@ -995,45 +1041,59 @@ def _fit_adaptive(points, tol, t_start, t_end):
     Returns:
         ``(degree, ctrl, knots)`` within ``tol``, or None.
     """
-    m = len(points)
     knots = [0.0] * 4 + [1.0] * 4
     start = centripetal_params(points)
     params, worst = start, math.inf
     while True:
         # Each round starts from the previous projections and, while the
-        # previous fit was coarse, also from scratch; the better fit wins.
+        # previous fit was coarse or the warm solve is singular, also from
+        # scratch; the better fit wins.
         res = None
-        if worst > COLD_START_FACTOR * tol:
+        cold = worst > COLD_START_FACTOR * tol or params is start
+        if cold:
             res = _correct(points, start, knots, 3, t_start, t_end, tol)
         if params is not start:
             warm = _correct(points, params, knots, 3, t_start, t_end, tol)
             if res is None or (warm is not None and warm[3] < res[3]):
                 res = warm
+        if res is None and not cold:
+            res = _correct(points, start, knots, 3, t_start, t_end, tol)
         if res is None:
             return None
         fit, params, dists, worst = res
         count = len(knots) - 4
-        errors: dict[int, float] = {}
+        # span -> (error, spans to split instead when it cannot be split)
+        errors: dict[int, tuple[float, tuple[int, ...]]] = {}
         for u, d in zip(params, dists):
             if d > tol:
                 k = _span(3, knots, count, u)
-                errors[k] = max(errors.get(k, 0.0), d)
-        for u in _misbehaving(points, params, fit, t_start, t_end, tol):
-            errors[_span(3, knots, count, u)] = math.inf
+                errors[k] = (max(errors.get(k, (0.0, ()))[0], d), ())
+        for u, ua, ub in _misbehaving(points, params, fit, t_start, t_end, tol):
+            around = (_span(3, knots, count, ua), _span(3, knots, count, ub))
+            errors[_span(3, knots, count, u)] = (math.inf, around)
         if not errors:
             break
-        inserts = []
-        for k, err in errors.items():
-            a, b = knots[k], knots[k + 1]
-            mid = 0.5 * (a + b)
-            # A split needs a point on each side, or the system is singular.
-            if any(a <= u < mid for u in params) and any(mid < u <= b for u in params):
-                inserts.append((err, mid))
-        room = m - count
-        if not inserts or room <= 0:
+        new = list(knots)
+        done = set()
+        for _, k, around in sorted(
+            ((e, k, a) for k, (e, a) in errors.items()), reverse=True
+        ):
+            # The span itself, then the spans of the points around a loop,
+            # then its neighbours.
+            for span in (k,) + around + (k - 1, k + 1):
+                if span in done or not 3 <= span < len(knots) - 4:
+                    continue
+                for c in _split_candidates(knots, span, params):
+                    trial = sorted(new + [c])
+                    if schoenberg_whitney(params, trial):
+                        new = trial
+                        done.add(span)
+                        break
+                if span in done:
+                    break
+        if len(new) == len(knots):
             return None
-        inserts.sort(reverse=True)
-        knots = sorted(knots + [mid for _, mid in inserts[:room]])
+        knots = new
     return _remove_knots(points, tol, t_start, t_end, fit, params, dists)
 
 
@@ -1076,6 +1136,59 @@ def _remove_knots(points, tol, t_start, t_end, fit, params, dists):
     return fit
 
 
+def _fit_averaged(points, tol, t_start, t_end, limit):
+    """Fewest control points below ``limit`` with averaged knots, or None.
+
+    Searches the count by doubling and bisection (the deviation is not
+    monotone in the count, so the result is small, not always the least).
+
+    Args:
+        points: Points to fit (at least four).
+        tol: Tolerance at the points.
+        t_start: Unit tangent direction imposed at the start, or None.
+        t_end: Unit tangent direction imposed at the end, or None.
+        limit: Only counts below this are tried.
+
+    Returns:
+        ``(degree, ctrl, knots)`` within ``tol`` with fewer than ``limit``
+        control points, or None.
+    """
+    top = min(limit - 1, len(points))
+    if top < 4:
+        return None
+    cache = {}
+
+    def ok(n: int):
+        # The projection distance of the fit is an upper bound of the true
+        # deviation, so a pass here is a real pass.
+        if n not in cache:
+            fit, dev = _fit_core(points, n, t_start, t_end, tol)
+            cache[n] = fit if fit is not None and dev <= tol else None
+        return cache[n]
+
+    low, high = 3, None
+    n = 4
+    while n < top:
+        if ok(n):
+            high = n
+            break
+        low = n
+        n *= 2
+    if high is None:
+        if not ok(top):
+            return None
+        high = top
+    while high - low > 1:
+        mid = (low + high) // 2
+        if ok(mid):
+            high = mid
+        else:
+            low = mid
+    while high > 4 and ok(high - 1):
+        high -= 1
+    return ok(high)
+
+
 def fit_free(
     points: Sequence[Vec3], tol: float, t_start: Vec3 | None, t_end: Vec3 | None
 ) -> tuple[str, tuple]:
@@ -1106,6 +1219,11 @@ def fit_free(
         return "polyline", (pts,)
     for ts, te in ((t_start, t_end), (None, None)):
         fit = _fit_adaptive(pts, tol, ts, te)
+        # Averaged knots still win on some smooth, evenly spaced runs.
+        limit = len(fit[1]) if fit is not None else m + 1
+        averaged = _fit_averaged(pts, tol, ts, te, limit)
+        if averaged is not None:
+            fit = averaged
         if fit is not None:
             return "nurbs", fit
         if ts is None and te is None:

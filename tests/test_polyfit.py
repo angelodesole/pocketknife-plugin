@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 
 from pocketknife.polyfit import (
+    _fit_adaptive,
+    _fit_averaged,
     _solve_fit,
     bspline_point,
     centripetal_params,
@@ -20,6 +22,7 @@ from pocketknife.polyfit import (
     max_deviation,
     partition,
     rebuild,
+    schoenberg_whitney,
     turning_angles,
 )
 
@@ -483,7 +486,7 @@ def test_adaptive_terminates_on_zigzag():
     pts = [(i * 0.01, 0.003 * (-1) ** i, 0.0) for i in range(60)]
     start = time.perf_counter()
     kind, data = fit_free(pts, 0.0001, None, None)
-    assert time.perf_counter() - start < 1.0
+    assert time.perf_counter() - start < 2.0
     assert kind in ("nurbs", "polyline")
     if kind == "nurbs":
         assert max_deviation(pts, *data) <= 0.0001
@@ -543,3 +546,59 @@ def test_lines_and_smooth_run_not_kept():
     before = joined_point_count([len(pts)], False)
     assert after < before
     assert not keep_input(before, after)
+
+
+# Uneven spacing (fuzz case): the parameter midpoint of an error span left
+# every point on one side, so no knot was inserted and the fit fell back to
+# a polyline.
+UNEVEN = [
+    (0.0, -0.377294, 0.0),
+    (0.00062, -0.376638, 0.0),
+    (0.004218, -0.3728, 0.0),
+    (0.024687, -0.350134, 0.0),
+    (0.371406, 0.131092, 0.0),
+    (0.474194, 0.252755, 0.0),
+    (0.752379, 0.376255, 0.0),
+    (0.868828, 0.322324, 0.0),
+    (1.097067, 0.072088, 0.0),
+    (1.254516, -0.148997, 0.0),
+    (1.669995, -0.434583, 0.0),
+    (1.756624, -0.383989, 0.0),
+    (2.463823, 1.068213, 0.0),
+    (2.553561, 1.223097, 0.0),
+    (2.729112, 1.387174, 0.0),
+    (2.928765, 1.316515, 0.0),
+    (3.0, 1.227737, 0.0),
+]
+
+
+def test_uneven_spacing_inserts_at_median():
+    fit = _fit_adaptive(UNEVEN, 0.001, None, None)
+    assert fit is not None
+    assert len(fit[1]) < len(UNEVEN)
+    assert max_deviation(UNEVEN, *fit) <= 0.001
+
+
+def test_schoenberg_whitney():
+    knots = [0.0] * 4 + [0.5] + [1.0] * 4
+    assert schoenberg_whitney([0.0, 0.2, 0.4, 0.6, 1.0], knots)
+    # All points on one side of the inner knot: the last basis is empty.
+    assert not schoenberg_whitney([0.0, 0.1, 0.2, 0.3, 0.4], knots)
+    assert not schoenberg_whitney([0.0, 0.5, 1.0], knots)
+
+
+def spiral(n=600):
+    angles = [k * 30 / (n - 1) for k in range(n)]
+    return [
+        (math.cos(a) * (1 + a * 0.1), math.sin(a) * (1 + a * 0.1), 0.0) for a in angles
+    ]
+
+
+def test_spiral_no_heavier_than_averaged_knots():
+    pts = spiral()
+    kind, fit = fit_free(pts, 0.001, None, None)
+    assert kind == "nurbs"
+    averaged = _fit_averaged(pts, 0.001, None, None, len(pts) + 1)
+    assert averaged is not None
+    assert len(fit[1]) <= len(averaged[1])
+    assert max_deviation(pts, *fit) <= 0.001

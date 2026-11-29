@@ -9,14 +9,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ### Changed
 
-- `pkRebuildCurves`: smooth stretches are fitted with adaptive knots, which
-  gather where the curve bends or joins. Free curves need fewer control
-  points, chains of smoothly joined pieces (such as a crescent side) no
-  longer fall back to a polyline, and tangents imposed by neighbouring lines
-  and arcs are kept.
+- `pkRebuildCurves` command and Grasshopper component (`pkRebuildCrv`):
+  smooth stretches are fitted with adaptive knots, which gather where the
+  curve bends or joins. Free curves need far fewer control points, chains of
+  smoothly joined pieces (such as a crescent side) become one smooth curve
+  instead of falling back to a polyline, tangents imposed by neighbouring
+  lines and arcs are kept, and tight tolerances are much faster.
 - `pkRebuildCurves`: a curve whose rebuild would have more control points
-  than the input is left unchanged, also with `DeleteInput=Yes`, and the
-  summary counts it. Lines, arcs and circles are always rebuilt.
+  than the input is left unchanged: the command keeps it, also with
+  `DeleteInput=Yes`, and reports it; the component outputs it as it is.
+  Lines, arcs and circles are always rebuilt.
 
 ## [0.1.0] - 2026-11-28
 

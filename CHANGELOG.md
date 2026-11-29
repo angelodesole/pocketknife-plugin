@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-29
+
 ### Changed
 
 - `pkRebuildCurves`: smooth stretches are fitted with adaptive knots, which

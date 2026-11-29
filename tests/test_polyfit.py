@@ -23,6 +23,8 @@ from pocketknife.polyfit import (
     partition,
     rebuild,
     schoenberg_whitney,
+    solve,
+    solve_banded,
     turning_angles,
 )
 
@@ -602,3 +604,29 @@ def test_spiral_no_heavier_than_averaged_knots():
     assert averaged is not None
     assert len(fit[1]) <= len(averaged[1])
     assert max_deviation(pts, *fit) <= 0.001
+
+
+def test_solve_banded_matches_dense():
+    import random
+
+    rng = random.Random(3)
+    n, width = 30, 4
+    dense = [[0.0] * n for _ in range(n)]
+    for i in range(n):
+        for d in range(1, width + 1):
+            if i + d < n:
+                dense[i][i + d] = dense[i + d][i] = rng.uniform(-1, 1)
+        dense[i][i] = 2.0 * width + rng.random()  # diagonally dominant
+    band = [
+        [dense[i][i + d] if i + d < n else 0.0 for d in range(width + 1)]
+        for i in range(n)
+    ]
+    rhs = [rng.uniform(-5, 5) for _ in range(n)]
+    x = solve_banded(band, rhs)
+    y = solve(dense, rhs)
+    assert x is not None and y is not None
+    assert max(abs(a - b) for a, b in zip(x, y)) < 1e-9
+
+
+def test_solve_banded_rejects_indefinite():
+    assert solve_banded([[1.0, 2.0], [1.0, 0.0]], [1.0, 1.0]) is None

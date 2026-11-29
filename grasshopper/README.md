@@ -125,7 +125,9 @@ Blender (faceted polylines, over-dense curves): true corners are kept,
 uniformly faceted runs become real arcs and circles, straight runs become
 lines, the rest becomes smooth NURBS with the fewest control points. Every
 input vertex stays within the tolerance; lines, arcs and NURBS that meet
-without a corner are tangent.
+without a corner are tangent. A curve whose rebuild would have more control
+points than the input (counted segment by segment, each joint once) is
+passed through unchanged; lines, arcs and circles are always rebuilt.
 
 | Input | Type hint | Access | Default | Meaning |
 |---|---|---|---|---|

@@ -20,6 +20,9 @@ def _pt(p) -> rg.Point3d:
     return rg.Point3d(p[0], p[1], p[2])
 
 
+# Kinds returned by rebuild_curve when the input is better left as it is.
+KEPT = "kept"
+
 ARC_FACET = math.radians(5.0)
 KINK = math.radians(0.1)
 
@@ -211,7 +214,7 @@ def rebuild_curve(curve: rg.Curve, tol: float, corner_angle_deg: float):
     Returns:
         ``(curve or None, kinds)`` where ``kinds`` lists the piece kinds. When
         the rebuild has more control points than the input, the result is
-        ``(None, ["kept"])``: the caller keeps the input.
+        ``(None, [KEPT])``: the caller keeps the input.
     """
     if curve.IsLinear(tol) and not curve.IsClosed:
         return rg.LineCurve(curve.PointAtStart, curve.PointAtEnd), ["line"]
@@ -229,5 +232,5 @@ def rebuild_curve(curve: rg.Curve, tol: float, corner_angle_deg: float):
     if result is not None and keep_input(
         control_point_count(curve), control_point_count(result)
     ):
-        return None, ["kept"]
+        return None, [KEPT]
     return result, [kind for kind, _ in pieces]

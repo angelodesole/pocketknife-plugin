@@ -9,7 +9,7 @@ import math
 
 import Rhino.Geometry as rg
 
-from pocketknife.polyfit import keep_input, rebuild
+from pocketknife.polyfit import joined_point_count, keep_input, rebuild
 
 
 def _tuple(p) -> tuple:
@@ -156,17 +156,48 @@ def pieces_to_curve(pieces: list) -> rg.Curve | None:
     return joined if joined.IsValid else None
 
 
+def _segment_counts(curve: rg.Curve) -> list:
+    """Control points of each segment of a curve, without degree elevation.
+
+    A PolyCurve is split into its segments (nested ones too); a polyline
+    counts its vertices, a line 2, a NURBS its control points (a periodic
+    one without the wrapped points, plus the closing point). Other curves
+    count the points of their own NURBS form.
+    """
+    if isinstance(curve, rg.PolyCurve):
+        counts = []
+        for i in range(curve.SegmentCount):
+            segment = curve.SegmentCurve(i)
+            if segment is not None:
+                counts += _segment_counts(segment)
+        return counts
+    if isinstance(curve, rg.PolylineCurve):
+        return [curve.PointCount]
+    if isinstance(curve, rg.LineCurve):
+        return [2]
+    nurbs = curve if isinstance(curve, rg.NurbsCurve) else curve.ToNurbsCurve()
+    if nurbs is None:
+        return []
+    count = nurbs.Points.Count
+    if nurbs.IsPeriodic:
+        count -= nurbs.Degree - 1
+    return [count]
+
+
 def control_point_count(curve: rg.Curve) -> int:
-    """Number of control points of a curve as a NURBS (for the summary).
+    """Number of control points of a curve, counted segment by segment.
+
+    Each segment counts its own points without degree elevation and every
+    joint is counted once (``polyfit.joined_point_count``), so a rebuilt
+    PolyCurve of lines and a cubic compares fairly with the input polyline.
 
     Args:
         curve: Any curve.
 
     Returns:
-        The count, or 0 if Rhino cannot convert it.
+        The count, or 0 if Rhino cannot read it.
     """
-    nurbs = curve.ToNurbsCurve()
-    return nurbs.Points.Count if nurbs is not None else 0
+    return joined_point_count(_segment_counts(curve), curve.IsClosed)
 
 
 def rebuild_curve(curve: rg.Curve, tol: float, corner_angle_deg: float):

@@ -1342,3 +1342,24 @@ def keep_input(before: int, after: int) -> bool:
         True when the rebuild is heavier than the input.
     """
     return after > before
+
+
+def joined_point_count(segment_counts: Sequence[int], closed: bool) -> int:
+    """Control points of a chain of segments, each joint counted once.
+
+    Segments are counted as they are, without degree elevation: a line has
+    2 points, a polyline its vertices, a NURBS its control points. Two
+    consecutive segments share their joint point; on a closed chain the last
+    segment also shares its end with the start of the first.
+
+    Args:
+        segment_counts: Control points of each segment, in order.
+        closed: True for a closed chain.
+
+    Returns:
+        The number of distinct control points.
+    """
+    if not segment_counts:
+        return 0
+    shared = len(segment_counts) if closed else len(segment_counts) - 1
+    return sum(segment_counts) - shared

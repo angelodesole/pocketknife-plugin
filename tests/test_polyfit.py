@@ -15,6 +15,7 @@ from pocketknife.polyfit import (
     find_corners,
     fit_free,
     fit_with,
+    joined_point_count,
     keep_input,
     max_deviation,
     partition,
@@ -508,3 +509,37 @@ def test_keep_input():
     assert keep_input(37, 38) is True
     assert keep_input(37, 37) is False
     assert keep_input(37, 9) is False
+
+
+def test_joined_point_count():
+    assert joined_point_count([2, 2, 2, 4], False) == 7
+    assert joined_point_count([2, 2, 2, 4], True) == 6
+    assert joined_point_count([5], True) == 4  # closed polyline, 4 sides
+    assert joined_point_count([8], False) == 8
+    assert joined_point_count([], False) == 0
+
+
+def _piece_points(piece):
+    kind, data = piece
+    if kind == "line":
+        return 2
+    if kind == "nurbs":
+        return len(data[1])
+    if kind == "polyline":
+        return len(data[0])
+    raise AssertionError(kind)
+
+
+def test_lines_and_smooth_run_not_kept():
+    # Three straight sides, then a smooth wave: a faceted outline.
+    pts = [(0.0, 10.0, 0.0), (0.0, 0.0, 0.0), (10.0, 0.0, 0.0), (10.0, 10.0, 0.0)]
+    for k in range(1, 30):
+        x = 10.0 + 6.0 * k / 29
+        pts.append((x, 10.0 + 0.8 * math.sin(math.pi * (x - 10.0) / 3.0), 0.0))
+    pieces = rebuild(pts, False, TOL, CORNER)
+    assert [k for k, _ in pieces] == ["line", "line", "line", "nurbs"]
+    assert_within(pts, pieces)
+    after = joined_point_count([_piece_points(p) for p in pieces], False)
+    before = joined_point_count([len(pts)], False)
+    assert after < before
+    assert not keep_input(before, after)

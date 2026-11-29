@@ -8,7 +8,9 @@ from pathlib import Path
 import pytest
 
 from pocketknife.polyfit import (
+    _solve_fit,
     bspline_point,
+    centripetal_params,
     dedupe,
     find_corners,
     fit_free,
@@ -477,5 +479,25 @@ def test_crescent_never_polyline():
 
 def test_adaptive_terminates_on_zigzag():
     pts = [(i * 0.01, 0.003 * (-1) ** i, 0.0) for i in range(60)]
-    kind, _ = fit_free(pts, 0.0001, None, None)
+    start = time.perf_counter()
+    kind, data = fit_free(pts, 0.0001, None, None)
+    assert time.perf_counter() - start < 1.0
     assert kind in ("nurbs", "polyline")
+    if kind == "nurbs":
+        assert max_deviation(pts, *data) <= 0.0001
+
+
+def test_residual_non_increasing_as_knots_are_added():
+    pts = g1_parabola()
+    params = centripetal_params(pts)
+    knots = [0.0] * 4 + [1.0] * 4
+    previous = math.inf
+    for u in (0.5, 0.25, 0.75, 0.6, 0.55, 0.1, 0.9, 0.52):
+        degree, ctrl, _ = _solve_fit(pts, params, knots, len(knots) - 4, 3, None, None)
+        residual = sum(
+            math.dist(q, bspline_point(degree, ctrl, knots, t)) ** 2
+            for q, t in zip(pts, params)
+        )
+        assert residual <= previous + 1e-12
+        previous = residual
+        knots = sorted(knots + [u])

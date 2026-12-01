@@ -1,6 +1,6 @@
 # pkFreeze — design
 
-Date: 2026-12-01. Status: draft, waiting for the user's approval.
+Date: 2026-12-01. Status: approved by the user.
 
 ## Intent
 

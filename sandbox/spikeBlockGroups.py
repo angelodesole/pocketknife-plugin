@@ -115,7 +115,7 @@ def create(doc):
     geometries = System.Collections.Generic.List[rg.GeometryBase]()
     attributes = System.Collections.Generic.List[Rhino.DocObjects.ObjectAttributes]()
     for rhino_object in objects:
-        box.Union(rhino_object.Geometry.GetBoundingBox(True))
+        box = rg.BoundingBox.Union(box, rhino_object.Geometry.GetBoundingBox(True))
         geometries.Add(rhino_object.Geometry.Duplicate())
         copy = rhino_object.Attributes.Duplicate()
         copy.SetUserString(USER_TEXT_KEY, ",".join(group_names(doc, copy)))

@@ -157,3 +157,27 @@ to the gap tolerance are closed.
 |---|---|
 | `C` | Closed footprint curves (islands and holes) |
 | `O` | Curves that could not be closed (warning when not empty) |
+
+## pkAutoLabel
+
+Nickname `pkLabel`. Numbers entities in a linear (rows, columns, levels) or
+polar order. Every branch of `G` is one entity (graft a list to number each
+item). Show the labels with a **Text Tag** on `P` and `L`.
+
+| Input | Type hint | Access | Default | Meaning |
+|---|---|---|---|---|
+| `G` | GeometryBase | tree | – | Geometry; every branch is one entity |
+| `O` | str | item | `X,Y,Z` | Order: `X,Y,Z` (rows) or `Y,X,Z` (columns), optional `-` on each axis (`-X,Y,-Z`); or `CW,Z` / `CCW,-Z` |
+| `C` | Point3d | item | bbox centre | Polar centre |
+| `A` | Point3d | item | nearest to origin | Polar start point |
+| `T` | float | item | 10x tol | Row/level tolerance |
+| `Pr` | str | item | empty | Prefix |
+| `Su` | str | item | empty | Suffix |
+| `S` | int | item | 1 | First number |
+| `D` | int | item | 3 | Minimum digits |
+
+| Output | Meaning |
+|---|---|
+| `L` | Labels, one per non-empty branch, in input order |
+| `I` | Position of each branch in the numbering (0-based) |
+| `P` | Points used (bounding box centres), in input order |

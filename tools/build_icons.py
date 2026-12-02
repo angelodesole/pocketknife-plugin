@@ -247,6 +247,43 @@ def icon_footprint(t: dict) -> str:
     return _svg(blocks + outline)
 
 
+def icon_block_names(t: dict) -> str:
+    """Two block instances, each labelled by a name dot."""
+    line, fill = t["line"], t["fill"]
+    blocks = "".join(
+        f'<rect x="{x}" y="{y}" width="8" height="8" rx="0.75" fill="{fill}" '
+        f'stroke="{line}" {STROKE}/>'
+        for x, y in ((2.5, 12.5), (13.5, 3.5))
+    )
+    dots = "".join(
+        f'<rect x="{x}" y="{y}" width="9" height="4.6" rx="2.3" fill="{ORANGE}"/>'
+        f'<path d="M{x + 2.2} {y + 2.3} H{x + 4.3} M{x + 5.6} {y + 2.3} H{x + 6.8}" '
+        'stroke="#ffffff" stroke-width="1" stroke-linecap="round"/>'
+        for x, y in ((2, 14.2), (13, 5.2))
+    )
+    return _svg(blocks + dots)
+
+
+def icon_freeze(t: dict) -> str:
+    """The working file and a frozen copy of it, marked by a snowflake."""
+    line, fill, soft = t["line"], t["fill"], t["soft"]
+    back = (
+        f'<path d="M3 2.5 H11.5 L15 6 V17.5 H3 Z" fill="{fill}" stroke="{soft}" '
+        f"{STROKE}/>"
+    )
+    front = (
+        f'<path d="M9 6.5 H17.5 L21 10 V21.5 H9 Z" fill="{fill}" stroke="{line}" '
+        f"{STROKE}/>"
+        f'<path d="M17.5 6.5 V10 H21" fill="none" stroke="{line}" {STROKE}/>'
+    )
+    flake = "".join(
+        f'<path d="M{15 - dx} {15.5 - dy} L{15 + dx} {15.5 + dy}" stroke="{BLUE}" '
+        'stroke-width="1.4" stroke-linecap="round"/>'
+        for dx, dy in ((0, 3.6), (3.1, 1.8), (3.1, -1.8))
+    )
+    return _svg(back + front + flake)
+
+
 def icon_info(t: dict) -> str:
     """Information sign: a disc with an "i" pointing to the documentation."""
     line, fill = t["line"], t["fill"]
@@ -270,6 +307,8 @@ COMMAND_ICONS = {
     "pkClipCurves": icon_clip_curves,
     "pkRebuildCurves": icon_rebuild_curves,
     "pkFootprint": icon_footprint,
+    "pkBlockNames": icon_block_names,
+    "pkFreeze": icon_freeze,
     "pkInfo": icon_info,
 }
 

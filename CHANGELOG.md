@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+### Added
+
+- `pkBlockNames`: show the definition name of every visible block instance
+  as a dot, without adding objects to the model. Run it and press Enter to
+  switch it on or off; `Color=ByDefinition` gives each block its own colour.
+- `pkFreeze`: write a restore point of the open model to a `_freeze` folder
+  next to it, unsaved changes included, while Rhino stays on the working
+  file. Numbered or dated names; earlier freezes are never overwritten.
+
 ## [0.1.1] - 2026-11-29
 
 ### Changed

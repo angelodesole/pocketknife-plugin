@@ -64,6 +64,8 @@ COMMANDS = (
     "pkClipCurves",
     "pkRebuildCurves",
     "pkFootprint",
+    "pkBlockNames",
+    "pkFreeze",
     "pkInfo",
 )
 

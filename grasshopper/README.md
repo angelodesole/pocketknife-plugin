@@ -178,6 +178,6 @@ item). Show the labels with a **Text Tag** on `P` and `L`.
 
 | Output | Meaning |
 |---|---|
-| `L` | Labels, one per non-empty branch, in input order |
-| `I` | Position of each branch in the numbering (0-based) |
-| `P` | Points used (bounding box centres), in input order |
+| `L` | Labels: a tree with the paths of `G`, one item per branch (null for an empty branch) |
+| `I` | Position of each branch in the numbering (0-based), same tree |
+| `P` | Points used (bounding box centres), same tree |

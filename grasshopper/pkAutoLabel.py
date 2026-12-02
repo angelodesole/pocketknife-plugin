@@ -40,12 +40,16 @@ def branch_point(items):
     return (box.Center.X, box.Center.Y, box.Center.Z)
 
 
-from pocketknife.labeling import bbox_center, labels_for, order, parse_order
+from Grasshopper import DataTree
+
+from pocketknife.labeling import bbox_center, label_slots, parse_order
 from pocketknife.rhinoutil import document_tolerance
 
 # Inputs: G (geometry, tree), O (str), C (point), A (point), T (float),
 # Pr (str), Su (str), S (int), D (int).
-L, I, P = [], [], []
+# Outputs are trees with the paths of G: one item per branch, None for an
+# empty branch, so they pair with G branch by branch.
+L, I, P = DataTree[object](), DataTree[object](), DataTree[object]()
 text = "X,Y,Z" if not O else str(O)  # noqa: F821
 try:
     spec = parse_order(text)
@@ -54,37 +58,33 @@ except ValueError as error:
     warn(str(error))
 
 if spec is not None and G is not None:  # noqa: F821
-    points = []
-    skipped = 0
-    for branch in G.Branches:  # noqa: F821
-        point = branch_point(list(branch))
-        if point is None:
-            skipped += 1
-        else:
-            points.append(point)
+    paths = list(G.Paths)  # noqa: F821
+    points = [branch_point(list(branch)) for branch in G.Branches]  # noqa: F821
+    skipped = sum(1 for point in points if point is None)
     if skipped:
-        warn(f"{skipped} empty branch(es) skipped.")
+        warn(f"{skipped} empty branch(es): no label.")
     tol = 10.0 * document_tolerance() if T is None else max(1e-9, float(T))  # noqa: F821
     center = None if C is None else (C.X, C.Y)  # noqa: F821
     start_point = None if A is None else (A.X, A.Y, A.Z)  # noqa: F821
-    if start_point is not None:
-        reference = center
-        if reference is None:
-            reference = bbox_center(points)[:2]
+    present = [point for point in points if point is not None]
+    if start_point is not None and spec.mode == "Polar":
+        reference = center if center is not None else bbox_center(present)[:2]
         dx, dy = start_point[0] - reference[0], start_point[1] - reference[1]
-        if spec.mode == "Polar" and (dx * dx + dy * dy) ** 0.5 < tol:
+        if (dx * dx + dy * dy) ** 0.5 < tol:
             warn("Start point on the centre: starting from the origin.")
-    ranks = order(points, spec, tol, center, start_point)
-    L = labels_for(
-        ranks,
+    labels, ranks = label_slots(
+        points,
+        spec,
+        tol,
+        center,
+        start_point,
         1 if S is None else int(S),  # noqa: F821
         "" if Pr is None else str(Pr),  # noqa: F821
         "" if Su is None else str(Su),  # noqa: F821
         3 if D is None else max(0, int(D)),  # noqa: F821
     )
-    rank_of = [0] * len(ranks)
-    for position, index in enumerate(ranks):
-        rank_of[index] = position
-    I = rank_of  # noqa: E741
-    P = [Rhino.Geometry.Point3d(*p) for p in points]
+    for path, point, label, rank in zip(paths, points, labels, ranks):
+        L.Add(label, path)
+        I.Add(rank, path)
+        P.Add(None if point is None else Rhino.Geometry.Point3d(*point), path)
 ghenv.Component.Message = text  # noqa: F821

@@ -211,3 +211,13 @@ def test_format_label():
 
 def test_labels_for_input_order():
     assert labels_for([2, 0, 1], 1, "P", "", 2) == ["P02", "P03", "P01"]
+
+
+def test_label_slots_keep_empty_slots():
+    from pocketknife.labeling import label_slots
+
+    points = [(1.0, 0.0, 0.0), None, (0.0, 0.0, 0.0)]
+    spec = OrderSpec("Linear", (1, 1, 1), "X", True)
+    labels, ranks = label_slots(points, spec, T, None, None, 1, "A", "", 2)
+    assert labels == ["A02", None, "A01"]
+    assert ranks == [1, None, 0]

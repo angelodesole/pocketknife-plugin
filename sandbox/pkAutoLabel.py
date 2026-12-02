@@ -99,10 +99,12 @@ def ask_string(prompt, current, allow_empty):
     """
     getter = Rhino.Input.Custom.GetString()
     if allow_empty:
-        getter.SetCommandPrompt(f"{prompt} (Enter for none)")
+        # No default string: with one, Enter would return it, and a value
+        # could never be cleared.
+        shown = f"current {current!r}, " if current else ""
+        getter.SetCommandPrompt(f"{prompt} ({shown}Enter for none, Esc keeps)")
     else:
         getter.SetCommandPrompt(prompt)
-    if current:
         getter.SetDefaultString(current)
     getter.AcceptNothing(True)
     result = getter.Get()

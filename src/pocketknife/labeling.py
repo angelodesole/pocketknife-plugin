@@ -315,3 +315,45 @@ def labels_for(
     for position, index in enumerate(ranks):
         labels[index] = format_label(start + position, prefix, suffix, digits)
     return labels
+
+
+def label_slots(
+    points: list[Point3 | None],
+    spec: OrderSpec,
+    tol: float,
+    center: tuple[float, float] | None,
+    start_point: Point3 | None,
+    start: int,
+    prefix: str,
+    suffix: str,
+    digits: int,
+) -> tuple[list[str | None], list[int | None]]:
+    """Labels and ranks with one slot per input, None where there is no point.
+
+    Empty slots are skipped by the numbering but keep their place, so the
+    outputs stay aligned with the input (Grasshopper branches).
+
+    Args:
+        points: ``(x, y, z)`` per slot, or None for an empty slot.
+        spec: The order.
+        tol: Row, level and ray tolerance.
+        center: Polar centre, or None.
+        start_point: Polar start point, or None.
+        start: Number of the first label.
+        prefix: Text before the number.
+        suffix: Text after the number.
+        digits: Minimum number of digits.
+
+    Returns:
+        ``(labels, ranks)``: per slot, the label and the 0-based position in
+        the numbering, both None for empty slots.
+    """
+    slots = [i for i, point in enumerate(points) if point is not None]
+    ranks = order([points[i] for i in slots], spec, tol, center, start_point)
+    labels: list[str | None] = [None] * len(points)
+    positions: list[int | None] = [None] * len(points)
+    for position, index in enumerate(ranks):
+        slot = slots[index]
+        labels[slot] = format_label(start + position, prefix, suffix, digits)
+        positions[slot] = position
+    return labels, positions

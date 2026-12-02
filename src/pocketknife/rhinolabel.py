@@ -5,17 +5,10 @@ from __future__ import annotations
 import Rhino.Geometry as rg
 
 from pocketknife.blocknames import dot_colors
+from pocketknife.groups import group_components
 from pocketknife.rhinodots import DotsDisplay, color
 
 TARGETS = ("Name", "UserText")
-
-
-def _root(parents, item):
-    """Returns the union-find root of an item, compressing the path."""
-    while parents[item] != item:
-        parents[item] = parents[parents[item]]
-        item = parents[item]
-    return item
 
 
 def entities(objects, single_groups):
@@ -33,24 +26,13 @@ def entities(objects, single_groups):
     """
     if not single_groups:
         return [[rhino_object] for rhino_object in objects]
-    parents = list(range(len(objects)))
-    first_by_group = {}
-    for index, rhino_object in enumerate(objects):
+    group_lists = []
+    for rhino_object in objects:
         groups = rhino_object.Attributes.GetGroupList()
-        for group in groups if groups is not None else []:
-            other = first_by_group.setdefault(group, index)
-            a, b = _root(parents, index), _root(parents, other)
-            if a != b:
-                parents[max(a, b)] = min(a, b)
-    by_root = {}
-    result = []
-    for index, rhino_object in enumerate(objects):
-        root = _root(parents, index)
-        if root not in by_root:
-            by_root[root] = []
-            result.append(by_root[root])
-        by_root[root].append(rhino_object)
-    return result
+        group_lists.append(list(groups) if groups is not None else [])
+    return [
+        [objects[i] for i in members] for members, _ in group_components(group_lists)
+    ]
 
 
 def entity_point(entity):

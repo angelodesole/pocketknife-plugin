@@ -5,7 +5,7 @@ repository into the plug-in. It references, with paths relative to this folder:
 
 | Project folder | Source |
 |---|---|
-| Commands | the eleven scripts in `../commands/` (icons from `../icons/svg/`) |
+| Commands | the thirteen scripts in `../commands/` (icons from `../icons/svg/`) |
 | Components | the eight Script components of `pocketknife.gh` (made from `../grasshopper/`) |
 | Libraries | the `pocketknife` package in `../src/pocketknife/` |
 

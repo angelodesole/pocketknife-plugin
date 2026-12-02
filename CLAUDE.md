@@ -85,6 +85,9 @@ Do this only after the user approves the prototype in Rhino:
 | `pkRebuildCurves` | `commands/pkRebuildCurves.py`, GH `grasshopper/pkRebuildCurves.py` | `specs/2026-11-27-pkRebuildCurves-design.md`, `plans/2026-11-28-pkRebuildCurves.md`; adaptive knots: `specs/2026-11-29-pkRebuildCurves-adaptive-knots-design.md`, `plans/2026-11-29-pkRebuildCurves-adaptive-knots.md` | Released in 0.1.0; adaptive-knot fit released in 0.1.1 |
 | `pkFootprint` | `commands/pkFootprint.py`, GH `grasshopper/pkFootprint.py` | `specs/2026-11-28-pkFootprint-design.md`, `plans/2026-11-28-pkFootprint.md` | Released in 0.1.0 |
 | `pkInfo` | `commands/pkInfo.py` (no GH) | `specs/2026-11-28-pkInfo-design.md`, `plans/2026-11-28-pkInfo.md` | Released in 0.1.0 |
+| `pkBlockNames` | `commands/pkBlockNames.py` (no GH) | `specs/2026-12-01-pkBlockNames-design.md`, `plans/2026-12-01-pkBlockNames.md` (Task 2b: drawing speed) | Promoted 2026-12-02, unreleased; project not regenerated yet |
+| `pkFreeze` | `commands/pkFreeze.py` (no GH) | `specs/2026-12-01-pkFreeze-design.md`, `plans/2026-12-01-pkFreeze.md` | Promoted 2026-12-02, unreleased; project not regenerated yet |
+| Block groups spike | `sandbox/spikeBlockGroups.py` | — | Done: groups are lost in script-built definitions and after Explode, user text survives; native `_Block` renames groups and keeps one per object |
 | Release script | `tools/release.py`, logic in `tools/releasing.py` | `specs/2026-11-28-release-script-design.md`, `plans/2026-11-28-release-script.md` | Done, used for 0.1.0; see `docs/releasing.md` |
 | Read/Write CSV | — | — | Dropped (LunchBox is enough) |
 
@@ -115,6 +118,18 @@ Do this only after the user approves the prototype in Rhino:
   `rhinofootprint.py`. It reuses the `pkCleanCurves` pipeline:
   `clean_curves` gained `join_tol` and `split_touches` (and `build_chains`
   `split_touches`), both off by default.
+- **pkBlockNames**: a toggle (run, Enter) that draws each visible block
+  instance's definition name as a dot at its centre, without adding objects;
+  `Color=Black/ByDefinition` (hash of the name). Draws from the static
+  `DisplayPipeline.DrawForeground` event, never a Python `DisplayConduit`
+  subclass (pythonnet overrides every virtual, so Rhino calls per-object
+  channels into Python); document events only mark the cache dirty; groups
+  of dots (`group_points`) outside the view are skipped. Logic in
+  `blocknames.py`, Rhino side in `rhinoblocknames.py`.
+- **pkFreeze**: writes the in-memory document to `<stem>_freeze/` next to the
+  working file (`WriteFile` with `UpdateDocumentPath = False`), keeping the
+  document's modified flag; `Name=Number/Date`, `SaveCurrent=No/Yes`. Logic
+  in `freeze.py`.
 
 ### Rhino test checklists
 
@@ -156,6 +171,25 @@ Do this only after the user approves the prototype in Rhino:
   8. Timing on the biggest masterplan available.
   9. Run with a current layer that is not the first in the layer table: the
      curves go to the current layer.
+- **pkBlockNames** (passed on 2026-12-02, Rhino 8.37, as a prototype; 4 via
+  the API, 8 timed but not felt by hand):
+  1. Many instances of a few blocks: one dot per instance at its centre;
+     `ByDefinition`: equal blocks share a colour.
+  2. Move, copy, delete, undo: the dots follow.
+  3. Hide an instance, turn a layer off: dots disappear and come back.
+  4. Rename a block in the Block Manager; redefine a block: dots update.
+  5. Nested blocks: only the outer name.
+  6. Open another file while on: dots of the new file.
+  7. Run, Enter: off; run, Enter: on; no duplicate dots.
+  8. Pan/zoom on the biggest plan available (`_TestMaxSpeed`).
+- **pkFreeze** (passed on 2026-12-02, Rhino 8.37, as a prototype; 6 without
+  materials):
+  1. Unsaved changes: the freeze holds them, title and modified flag kept.
+  2. `Number`: `_001`, `_002`, `_003`; delete `_002`: next is `_004`.
+  3. `Date` twice the same day: `_yymmdd`, `_yymmdd_2`.
+  4. `SaveCurrent=Yes`: freeze written and working file saved.
+  5. A never saved document: error, nothing written.
+  6. Open a freeze: same objects, layers, materials and blocks.
 
 ### Known minor issues (deferred)
 
@@ -198,6 +232,15 @@ Do this only after the user approves the prototype in Rhino:
     both end nodes (aligned buildings); staggered walls stay open and are
     reported;
   - 3840 objects take about 3.8 s (synthetic masterplan, 2026-11-28).
+- pkBlockNames:
+  - with every dot in view, drawing is bound by Rhino's `DrawDot` (5014
+    dots: 77 ms per frame, a C# conduit takes 76 ms); zoomed in: 8.8 ms;
+  - not yet checked by hand: renaming from the Block Manager UI (the API
+    rename and redefine pass) and the pan/zoom feel on a real plan;
+  - overlapping dots stack by group, not by object order.
+- pkFreeze: materials in a freeze not checked (the test file had none).
+- The Rhino MCP slot is pruned when a file is opened or `New` runs; Rhino
+  keeps running and is adopted again by `list_slots`.
 
 ### Ideas not started
 

@@ -1,19 +1,19 @@
 #! python3
 """Write a restore point of the open model, staying on the working file.
 
-Prototype of a Pocket Knife command. Run it with _RunPythonScript.
+Pocket Knife command. Also runnable from the repository with _RunPythonScript.
 """
 
 import os
 import sys
 
-_SRC = os.path.normpath(
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
-)
-if _SRC not in sys.path:
-    sys.path.insert(0, _SRC)
-for _name in [m for m in sys.modules if m.split(".")[0] == "pocketknife"]:
-    del sys.modules[_name]
+try:
+    import pocketknife  # noqa: F401  Installed with the plug-in.
+except ImportError:
+    # Development: run from the repository with _RunPythonScript.
+    sys.path.insert(
+        0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
+    )
 
 from datetime import date
 

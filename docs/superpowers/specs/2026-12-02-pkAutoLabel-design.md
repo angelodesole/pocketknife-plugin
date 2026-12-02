@@ -1,6 +1,6 @@
 # pkAutoLabel — design
 
-Date: 2026-12-02. Status: draft, waiting for the user's approval.
+Date: 2026-12-02. Status: approved by the user (2026-12-02).
 
 ## Intent
 
@@ -15,9 +15,11 @@ A Grasshopper component does the same on GH data.
 
 - Number n selected entities in a chosen spatial order:
   - **Linear**: along X within a row, rows along Y, levels along Z; each
-    axis ascending or descending (`-X`, `-Y`, `-Z`).
-  - **Polar**: clockwise or counterclockwise around a centre, levels along
-    Z ascending or descending.
+    axis ascending or descending (`-X`, `-Y`, `-Z`); or by columns (along Y
+    within a column, columns along X).
+  - **Polar**: clockwise or counterclockwise around a centre, from the
+    entity nearest to the origin or from a picked point, levels along Z
+    ascending or descending.
 - Blocks and groups count as one entity by default.
 - Live preview of the labels as dots (the `pkBlockNames` display), updated
   at every option change; Enter writes, Esc writes nothing.
@@ -63,13 +65,17 @@ Select first (preselection allowed, `GroupSelect` on), then options:
 
 ```
 pkAutoLabel  Labels A001...A042  (press Enter to accept)
-  Order=Linear  XAxis=Pos  YAxis=Pos  ZAxis=Pos
+  Order=Linear  First=X  XAxis=Pos  YAxis=Pos  ZAxis=Pos
   Prefix  Suffix  Start=1  Digits=3  Tolerance=0.01
   Target=Name  Key=Label  Groups=Single
 ```
 
 With `Order=Polar`, the axis options are replaced by
-`Direction=CW/CCW  ZAxis=Pos/Neg  Center=Selection/Pick`.
+`Direction=CW/CCW  ZAxis=Pos/Neg  Center=Selection/Pick  From=Origin/Pick`.
+
+- `First=X/Y` (linear): `X` numbers along X within rows (rows along Y);
+  `Y` numbers along Y within columns (columns along X). Levels are always
+  on Z.
 
 - `Prefix`, `Suffix`, `Key`: clicking the option asks for a string;
   `Prefix`/`Suffix` accept an empty answer (empty by default). The prompt
@@ -84,7 +90,7 @@ With `Order=Polar`, the axis options are replaced by
   `Members` numbers group members one by one. A block instance is always
   one entity.
 - Options are remembered between runs (`sc.sticky`), except the picked
-  centre.
+  centre and start point.
 - Enter: writes the labels in one Undo step and prints
   `pkAutoLabel: 42 labels, A001 to A042.` Esc: nothing written. The preview
   is removed in both cases (and on error, via `try/finally`).
@@ -99,26 +105,31 @@ bounding box (user's choice). For a group, the box of all its members.
    and cut a new level where the gap to the previous point exceeds
    `Tolerance` (chained clustering, so a slow drift within tolerance stays
    one level).
-2. Rows: inside each level, the same on Y.
-3. Inside each row, sort on X.
+2. Rows: inside each level, the same on Y (`First=X`) or on X
+   (`First=Y`, columns).
+3. Inside each row/column, sort on the other axis.
 Ties after all three keys keep the selection order (stable sort).
 
 **Polar** (in plan, XY):
 1. Levels on Z as above.
 2. Centre: the centre of the bounding box of the whole selection, or a
    picked point (`Center=Pick`); only its X and Y are used.
-3. Start direction: from the centre to the entity nearest to the world
-   origin (in 3D; ties: first in selection). That entity gets the first
-   label of its level, and the start angle is the same for every level
-   (my call: one reference for the whole run).
+3. Start direction (`From`): `Origin` (default) points from the centre
+   to the entity nearest to the world origin (in 3D; ties: first in
+   selection), so that entity gets the first label of its level. `Pick`
+   points from the centre to a picked point (only X and Y used); the first
+   label goes to the first entity met turning from that direction. A
+   picked point on the centre falls back to `Origin` with a warning. The
+   start angle is the same for every level (my call: one reference for the
+   whole run).
 4. Angle measured from the start direction, clockwise (`CW`) or
    counterclockwise (`CCW`), in `[0, 2π)`. Entities whose angles differ by
    less than `Tolerance / radius` are one ray, ordered by distance from the
    centre (inner first). An entity at the centre (radius below `Tolerance`)
    goes first in its level.
 
-Functions (names indicative): `linear_order(points, signs, tol)`,
-`polar_order(points, center, clockwise, z_sign, tol)` → list of indices;
+Functions (names indicative): `linear_order(points, signs, first_axis, tol)`,
+`polar_order(points, center, start_point, clockwise, z_sign, tol)` → list of indices;
 `format_label(number, prefix, suffix, digits)`;
 `parse_order(text)` for the GH component.
 
@@ -140,8 +151,9 @@ Functions (names indicative): `linear_order(points, signs, tol)`,
 | Input | Type hint | Access | Default | Meaning |
 |---|---|---|---|---|
 | `G` | GeometryBase | tree | – | Geometry; every branch is one entity |
-| `O` | str | item | `X,Y,Z` | Order: `X,Y,Z` with optional `-` on each axis (`-X,Y,-Z`), or `CW,Z` / `CCW,-Z` |
+| `O` | str | item | `X,Y,Z` | Order: `X,Y,Z` (rows) or `Y,X,Z` (columns), optional `-` on each axis (`-X,Y,-Z`); or `CW,Z` / `CCW,-Z` |
 | `C` | Point3d | item | bbox centre | Polar centre |
+| `A` | Point3d | item | nearest to origin | Polar start point |
 | `T` | float | item | 10x tol | Row/level tolerance |
 | `Pr` | str | item | empty | Prefix |
 | `Su` | str | item | empty | Suffix |
@@ -174,9 +186,7 @@ An invalid `O` shows a warning and outputs nothing.
 ## Calls I made (to check)
 
 - `Groups=Members` option, blocks always single.
-- Linear order fixed as X within rows, Y for rows, Z for levels (no
-  "columns first" option).
-- Polar: one start angle for all levels, from the entity nearest to the
-  world origin.
+- Polar: one start angle for all levels.
+- Linear: levels are always on Z (columns only swap X and Y).
 - `Digits` default 3, `Tolerance` default 10x model tolerance, `Key`
   default `Label`, overwrite of existing values.

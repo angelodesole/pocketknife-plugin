@@ -181,3 +181,22 @@ item). Show the labels with a **Text Tag** on `P` and `L`.
 | `L` | Labels: a tree with the paths of `G`, one item per branch (null for an empty branch) |
 | `I` | Position of each branch in the numbering (0-based), same tree |
 | `P` | Points used (bounding box centres), same tree |
+
+## pkGroupTree
+
+Nickname `pkGroups`. Splits objects referenced from Rhino into one branch per
+group; every ungrouped object is alone in its branch. With nested groups an
+object goes only to its top group (objects sharing a group, also through
+other objects, share a branch). A block instance is one object. Feed `G`
+straight into `pkLabel` to label one entity per group. Groups changed in
+Rhino need a Recompute (F5).
+
+| Input | Type hint | Access | Default | Meaning |
+|---|---|---|---|---|
+| `O` | Guid | list | – | Objects referenced from Rhino (a Geometry parameter, "Set Multiple Geometries") |
+
+| Output | Meaning |
+|---|---|
+| `G` | Geometry, one branch per group (`{0}`, `{1}`, ...) in input order |
+| `I` | Object ids, same tree |
+| `N` | Group name per branch (the group with most members); null if ungrouped |

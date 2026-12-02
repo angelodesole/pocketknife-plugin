@@ -88,6 +88,7 @@ Do this only after the user approves the prototype in Rhino:
 | `pkBlockNames` | `commands/pkBlockNames.py` (no GH) | `specs/2026-12-01-pkBlockNames-design.md`, `plans/2026-12-01-pkBlockNames.md` (Task 2b: drawing speed) | Promoted 2026-12-02, unreleased; project not regenerated yet |
 | `pkFreeze` | `commands/pkFreeze.py` (no GH) | `specs/2026-12-01-pkFreeze-design.md`, `plans/2026-12-01-pkFreeze.md` | Promoted 2026-12-02, unreleased; project not regenerated yet |
 | `pkAutoLabel` | `sandbox/pkAutoLabel.py`, GH `grasshopper/pkAutoLabel.py` | `specs/2026-12-02-pkAutoLabel-design.md`, `plans/2026-12-02-pkAutoLabel.md` | Prototype, to test in Rhino |
+| `pkGroupTree` | GH `grasshopper/pkGroupTree.py` (no command) | `specs/2026-12-02-pkGroupTree-design.md`, `plans/2026-12-02-pkGroupTree.md` | Prototype, to test in Rhino |
 | Block groups spike | `sandbox/spikeBlockGroups.py` | — | Done: groups are lost in script-built definitions and after Explode, user text survives; native `_Block` renames groups and keeps one per object |
 | Release script | `tools/release.py`, logic in `tools/releasing.py` | `specs/2026-11-28-release-script-design.md`, `plans/2026-11-28-release-script.md` | Done, used for 0.1.0; see `docs/releasing.md` |
 | Read/Write CSV | — | — | Dropped (LunchBox is enough) |
@@ -137,6 +138,11 @@ Do this only after the user approves the prototype in Rhino:
   Suffix`, previewed as dots (`DotsDisplay`, shared with pkBlockNames) and
   written to the Name or a user text `Key` in one Undo step. Logic in
   `labeling.py`, Rhino side in `rhinolabel.py`, drawing in `rhinodots.py`.
+- **pkGroupTree** (GH only): referenced Rhino objects (`Guid` input) split
+  into one branch per top group (objects sharing a group, also through other
+  objects); ungrouped objects alone; outputs geometry, ids and the main
+  group name. Logic in `groups.py` (`group_components`, also used by
+  `pkAutoLabel`).
 - **pkFreeze**: writes the in-memory document to `<stem>_freeze/` next to the
   working file (`WriteFile` with `UpdateDocumentPath = False`), keeping the
   document's modified flag; `Name=Number/Date`, `SaveCurrent=No/Yes`. Logic
@@ -218,6 +224,13 @@ Do this only after the user approves the prototype in Rhino:
   7. pkBlockNames still works after the `DotsDisplay` refactor (items 1, 2,
      7 of its checklist).
   8. GH component on a grafted list of breps, and on a tree of groups.
+
+- **pkGroupTree** (prototype):
+  1. Two groups, a nested group inside one of them, and loose objects: one
+     branch per outer group, one per loose object; names in `N`.
+  2. A block instance: one object; internal GH geometry: skipped with a
+     warning.
+  3. `G` into `pkLabel`: one label per group.
 
 ### Known minor issues (deferred)
 

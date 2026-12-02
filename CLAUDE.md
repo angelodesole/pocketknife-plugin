@@ -87,6 +87,7 @@ Do this only after the user approves the prototype in Rhino:
 | `pkInfo` | `commands/pkInfo.py` (no GH) | `specs/2026-11-28-pkInfo-design.md`, `plans/2026-11-28-pkInfo.md` | Released in 0.1.0 |
 | `pkBlockNames` | `commands/pkBlockNames.py` (no GH) | `specs/2026-12-01-pkBlockNames-design.md`, `plans/2026-12-01-pkBlockNames.md` (Task 2b: drawing speed) | Promoted 2026-12-02, unreleased; project not regenerated yet |
 | `pkFreeze` | `commands/pkFreeze.py` (no GH) | `specs/2026-12-01-pkFreeze-design.md`, `plans/2026-12-01-pkFreeze.md` | Promoted 2026-12-02, unreleased; project not regenerated yet |
+| `pkAutoLabel` | `sandbox/pkAutoLabel.py`, GH `grasshopper/pkAutoLabel.py` | `specs/2026-12-02-pkAutoLabel-design.md`, `plans/2026-12-02-pkAutoLabel.md` | Prototype, to test in Rhino |
 | Block groups spike | `sandbox/spikeBlockGroups.py` | — | Done: groups are lost in script-built definitions and after Explode, user text survives; native `_Block` renames groups and keeps one per object |
 | Release script | `tools/release.py`, logic in `tools/releasing.py` | `specs/2026-11-28-release-script-design.md`, `plans/2026-11-28-release-script.md` | Done, used for 0.1.0; see `docs/releasing.md` |
 | Read/Write CSV | — | — | Dropped (LunchBox is enough) |
@@ -126,6 +127,16 @@ Do this only after the user approves the prototype in Rhino:
   channels into Python); document events only mark the cache dirty; groups
   of dots (`group_points`) outside the view are skipped. Logic in
   `blocknames.py`, Rhino side in `rhinoblocknames.py`.
+- **pkAutoLabel**: numbers the selected entities (a group or a block is one
+  entity; `Groups=Members` splits groups) by the centre of their bounding
+  box. `Order=Linear`: levels on Z, rows on Y and X along the row
+  (`First=Y`: columns), each axis `Pos/Neg`, row/level `Tolerance` 10x the
+  model tolerance. `Order=Polar`: levels on Z, then `CW/CCW` around the
+  selection centre or a picked `Center`, from the entity nearest the origin
+  or a picked `From` point. Label `Prefix + zero-padded number (Digits) +
+  Suffix`, previewed as dots (`DotsDisplay`, shared with pkBlockNames) and
+  written to the Name or a user text `Key` in one Undo step. Logic in
+  `labeling.py`, Rhino side in `rhinolabel.py`, drawing in `rhinodots.py`.
 - **pkFreeze**: writes the in-memory document to `<stem>_freeze/` next to the
   working file (`WriteFile` with `UpdateDocumentPath = False`), keeping the
   document's modified flag; `Name=Number/Date`, `SaveCurrent=No/Yes`. Logic
@@ -190,6 +201,23 @@ Do this only after the user approves the prototype in Rhino:
   4. `SaveCurrent=Yes`: freeze written and working file saved.
   5. A never saved document: error, nothing written.
   6. Open a freeze: same objects, layers, materials and blocks.
+
+- **pkAutoLabel** (prototype):
+  1. A 4x3 grid of boxes with small Y jitter: rows read left to right,
+     bottom row first; `XAxis=Neg`, `YAxis=Neg`, `First=Y` change it as
+     expected.
+  2. Two floors (Z): lower floor first; `ZAxis=Neg` reverses.
+  3. A ring of pieces: `Polar` CW/CCW from the piece nearest the origin;
+     `From=Pick` and `Center=Pick`.
+  4. Groups (also overlapping) and blocks: one label per group, written to
+     every member; `Groups=Members`.
+  5. Prefix/Suffix/Start/Digits in the preview; Esc writes nothing and the
+     dots disappear.
+  6. `Target=UserText`, `Key=Label`: visible in Properties > Attribute User
+     Text; one Undo restores all.
+  7. pkBlockNames still works after the `DotsDisplay` refactor (items 1, 2,
+     7 of its checklist).
+  8. GH component on a grafted list of breps, and on a tree of groups.
 
 ### Known minor issues (deferred)
 

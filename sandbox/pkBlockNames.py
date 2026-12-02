@@ -21,7 +21,7 @@ import scriptcontext as sc
 from Rhino.Input import GetResult
 
 from pocketknife.blocknames import COLOR_MODES
-from pocketknife.rhinoblocknames import STICKY_KEY, conduit_class
+from pocketknife.rhinoblocknames import STICKY_KEY, BlockNamesDisplay
 
 _OPTIONS_KEY = "pkBlockNames.options"
 
@@ -67,10 +67,11 @@ def main():
     sc.sticky[_OPTIONS_KEY] = color
 
     if show:
-        if conduit is None:
-            conduit = conduit_class()(color)
-            sc.sticky[STICKY_KEY] = conduit
-        conduit.mode = color
+        # A display left by an earlier run may come from an older module.
+        if conduit is not None:
+            conduit.stop()
+        conduit = BlockNamesDisplay(color)
+        sc.sticky[STICKY_KEY] = conduit
         conduit.start()
         count = conduit.rebuild(doc)
         print(f"pkBlockNames: on, {count} block instances.")

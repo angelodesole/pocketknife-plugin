@@ -64,7 +64,7 @@ int`, `.start()`, `.stop()`; `STICKY_KEY = "pkBlockNames.conduit"`.
   name, dot rgb as System.Drawing.Color, text rgb)`. Definition centres come
   from a per-rebuild dict, recursing into nested instance definitions. Also
   stores the union box for `CalculateBoundingBox`.
-- [ ] `CalculateBoundingBox` / `DrawForeground`: rebuild first if dirty
+- [ ] `CalculateBoundingBox` / `DrawForeground` (superseded by Task 2b): rebuild first if dirty
   (`Rhino.RhinoDoc.ActiveDoc`); `DrawForeground` skips the main viewport of
   a `RhinoPageView` and calls `e.Display.DrawDot(point, text, dot, text)`.
 - [ ] `start()`: subscribe `mark_dirty` wrappers to `RhinoDoc` events
@@ -84,6 +84,35 @@ int`, `.start()`, `.stop()`; `STICKY_KEY = "pkBlockNames.conduit"`.
 Because `sys.modules` is purged by the sandbox bootstrap, a second run imports
 a new `BlockNamesConduit` class; the sticky object is used through its methods
 only (no `isinstance`), so this is harmless.
+
+## Task 2b: drawing speed (2026-12-02, after the first Rhino test)
+
+Measured with `_TestMaxSpeed` on 5014 instances: 170 ms per frame with every
+dot in view (7.8 ms without dots), about 165 ms zoomed in on a few dots.
+Causes and fixes:
+
+- [x] A Python subclass of `DisplayConduit` overrides every virtual method
+  (pythonnet), so Rhino also calls `ObjectCulling` and `PreDrawObject` into
+  Python for each object: about 50 ms per frame with an empty
+  `DrawForeground`. `BlockNamesConduit` becomes the plain Python class
+  `BlockNamesDisplay`, hooked to the static
+  `DisplayPipeline.DrawForeground` event. `CalculateBoundingBox` is dropped:
+  every dot lies inside its instance's box.
+- [x] `DrawDot` overload resolved once per frame
+  (`e.Display.DrawDot.Overloads[...]`) and called with prebuilt `TextDot`
+  objects and a black border: pixel-identical to `DrawDot(point, text, dot,
+  text)` in both colour modes.
+- [x] Rhino does not skip dots outside the view. `group_points` (pure, in
+  `blocknames.py`, tested) splits the dots at the median of the longest axis
+  into groups of at most 32; each frame tests a group's box, grown by the
+  widest dot's half width at that zoom, with `Viewport.IsVisible`.
+- [x] The sandbox command always replaces the display on `Show=On`, so an
+  object left in `sc.sticky` by an older module never keeps drawing.
+
+Result (same scene): 77 ms with every dot in view (a C# conduit drawing the
+same dots takes 76 ms: the rest is Rhino's dot drawing), 8.8 ms zoomed in.
+Rebuild 0.095 s. Dots that overlap are now stacked by group, not by object
+order.
 
 ## Task 3: promotion (after the user's OK)
 

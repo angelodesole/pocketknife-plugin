@@ -1,4 +1,4 @@
-"""Dot colours for ``pkBlockNames``. Pure Python."""
+"""Dot colours and draw groups for ``pkBlockNames``. Pure Python."""
 
 from __future__ import annotations
 
@@ -67,3 +67,41 @@ def dot_colors(name: str, mode: str) -> tuple[Rgb, Rgb]:
         dot = definition_color(name)
         return dot, text_color(dot)
     return _BLACK, _WHITE
+
+
+def group_points(
+    points: list[tuple[float, float, float]], size: int = 32
+) -> list[list[int]]:
+    """Splits points into compact groups of at most ``size``.
+
+    Each group is split in two at the median of its longest axis until it
+    holds ``size`` points or fewer, so groups stay balanced however the
+    points are spread. The display culls whole groups against the view, so
+    it tests a few hundred boxes instead of thousands of points.
+
+    Args:
+        points: ``(x, y, z)`` coordinates.
+        size: Largest group, at least 1.
+
+    Returns:
+        Lists of indices into ``points``; together they hold every index
+        once. Empty when there are no points.
+    """
+    size = max(1, size)
+    groups: list[list[int]] = []
+    stack = [list(range(len(points)))] if points else []
+    while stack:
+        indices = stack.pop()
+        if len(indices) <= size:
+            groups.append(indices)
+            continue
+        spans = []
+        for axis in range(3):
+            values = [points[i][axis] for i in indices]
+            spans.append(max(values) - min(values))
+        axis = spans.index(max(spans))
+        indices.sort(key=lambda i: points[i][axis])
+        middle = len(indices) // 2
+        stack.append(indices[middle:])
+        stack.append(indices[:middle])
+    return groups

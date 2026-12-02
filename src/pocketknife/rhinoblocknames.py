@@ -1,7 +1,13 @@
-"""Display conduit that draws block names as dots (Rhino 8 only).
+"""Draws block names as dots in the viewports (Rhino 8 only).
 
-The conduit keeps a cache of dots. Document events only mark it dirty; the
-next redraw rebuilds it once, so pan and zoom only read the cache.
+The display keeps a cache of dots, split into compact groups. Document
+events only mark it dirty; the next redraw rebuilds it once, so pan and zoom
+only read the cache, and groups outside the view are skipped.
+
+It hooks the static ``DisplayPipeline.DrawForeground`` event instead of
+subclassing ``DisplayConduit``: a Python subclass overrides every virtual
+method, so Rhino would also call the per-object channels (``ObjectCulling``,
+``PreDrawObject``) into Python for each object at every frame.
 """
 
 from __future__ import annotations
@@ -13,10 +19,18 @@ import Rhino.Geometry as rg
 import scriptcontext as sc
 import System
 
-from pocketknife.blocknames import dot_colors
+from pocketknife.blocknames import dot_colors, group_points
 
 STICKY_KEY = "pkBlockNames.conduit"
-_CLASS_KEY = "pkBlockNames.class"
+
+GROUP_SIZE = 32
+"""Largest group of dots culled together against the view."""
+
+_CHAR_PIXELS = 4.0
+"""Half the width of one dot character, in pixels, for the cull margin."""
+
+_PAD_PIXELS = 12.0
+"""Half the dot padding, in pixels, for the cull margin."""
 
 _EVENTS = (
     "AddRhinoObject",
@@ -30,6 +44,20 @@ _EVENTS = (
     "EndOpenDocument",
     "ActiveDocumentChanged",
 )
+
+_DRAW_DOT = (
+    rg.TextDot,
+    System.Drawing.Color,
+    System.Drawing.Color,
+    System.Drawing.Color,
+)
+"""Signature of the ``DrawDot`` overload used, resolved once per frame.
+
+Prebuilt ``TextDot`` objects save converting the name at every call; with a
+black border they draw exactly as ``DrawDot(point, text, dot, text)``.
+"""
+
+_BORDER = System.Drawing.Color.Black
 
 
 def _transformed_box(box, xform):
@@ -90,138 +118,155 @@ def _color(rgb):
     return System.Drawing.Color.FromArgb(rgb[0], rgb[1], rgb[2])
 
 
-def _make_class():
-    """Defines the conduit class.
+def _inflated(box, margin):
+    """Returns a box grown by ``margin`` on every side."""
+    low, high = box.Min, box.Max
+    return rg.BoundingBox(
+        low.X - margin,
+        low.Y - margin,
+        low.Z - margin,
+        high.X + margin,
+        high.Y + margin,
+        high.Z + margin,
+    )
 
-    A Python class derived from a .NET class cannot be defined twice in one
-    session, and the sandbox bootstrap re-imports this module at every run,
-    so the class is defined once and kept in ``scriptcontext.sticky``.
 
-    Returns:
-        The BlockNamesConduit class.
-    """
+class BlockNamesDisplay:
+    """Draws the definition name of each visible block instance."""
 
-    class BlockNamesConduit(Rhino.Display.DisplayConduit):
-        """Draws the definition name of each visible block instance."""
+    def __init__(self, mode):
+        """Initialises a display that draws nothing until started.
 
-        def __init__(self, mode):
-            """Initialises a disabled conduit.
+        Args:
+            mode: One of ``pocketknife.blocknames.COLOR_MODES``.
+        """
+        self.mode = mode
+        self.dirty = True
+        self.entries = []
+        self.groups = []
+        self.margin_pixels = _PAD_PIXELS
+        self._doc_handler = self._on_event
+        self._draw_handler = self._on_draw
+        self._subscribed = []
+        self._drawing = False
 
-            Args:
-                mode: One of ``pocketknife.blocknames.COLOR_MODES``.
-            """
-            super().__init__()
-            self.mode = mode
-            self.dirty = True
-            self.entries = []
-            self.box = rg.BoundingBox.Empty
-            self._handler = self._on_event
-            self._subscribed = []
+    def _on_event(self, sender, e):
+        """Document event handler: marks the cache dirty."""
+        self.dirty = True
 
-        def mark_dirty(self):
-            """Asks for a rebuild at the next redraw."""
-            self.dirty = True
+    def rebuild(self, doc):
+        """Rebuilds the cache of dots.
 
-        def _on_event(self, sender, e):
-            """Document event handler: marks the cache dirty."""
-            self.dirty = True
+        Args:
+            doc: The Rhino document to read, or None.
 
-        def rebuild(self, doc):
-            """Rebuilds the cache of dots.
+        Returns:
+            The number of dots.
+        """
+        self.entries = []
+        self.groups = []
+        self.margin_pixels = _PAD_PIXELS
+        self.dirty = False
+        if doc is None:
+            return 0
+        boxes = {}
+        colors = {}
+        points = []
+        longest = 0
+        for rhino_object in _instance_objects(doc):
+            definition = rhino_object.InstanceDefinition
+            if definition is None:
+                continue
+            box = _definition_box(definition, boxes)
+            if not box.IsValid:
+                continue
+            point = rhino_object.InstanceXform * box.Center
+            name = definition.Name
+            if name not in colors:
+                dot, text = dot_colors(name, self.mode)
+                colors[name] = (_color(dot), _color(text))
+                longest = max(longest, len(name))
+            dot, text = colors[name]
+            self.entries.append((rg.TextDot(name, point), dot, text))
+            points.append(point)
+        self.margin_pixels = _PAD_PIXELS + _CHAR_PIXELS * longest
+        coordinates = [(p.X, p.Y, p.Z) for p in points]
+        for indices in group_points(coordinates, GROUP_SIZE):
+            box = rg.BoundingBox([points[i] for i in indices])
+            self.groups.append((box, [self.entries[i] for i in indices]))
+        return len(self.entries)
 
-            Args:
-                doc: The Rhino document to read, or None.
-
-            Returns:
-                The number of dots.
-            """
-            self.entries = []
-            self.box = rg.BoundingBox.Empty
-            self.dirty = False
-            if doc is None:
-                return 0
-            boxes = {}
-            colors = {}
-            points = []
-            for rhino_object in _instance_objects(doc):
-                definition = rhino_object.InstanceDefinition
-                if definition is None:
-                    continue
-                box = _definition_box(definition, boxes)
-                if not box.IsValid:
-                    continue
-                point = rhino_object.InstanceXform * box.Center
-                name = definition.Name
-                if name not in colors:
-                    dot, text = dot_colors(name, self.mode)
-                    colors[name] = (_color(dot), _color(text))
-                dot, text = colors[name]
-                self.entries.append((point, name, dot, text))
-                points.append(point)
-            if points:
-                self.box = rg.BoundingBox(points)
-            return len(self.entries)
-
-        def _refresh(self):
-            """Rebuilds if dirty; on error, reports once and switches off."""
-            if not self.dirty:
-                return True
-            try:
-                self.rebuild(Rhino.RhinoDoc.ActiveDoc)
-            except Exception:
-                print("pkBlockNames: error, switched off.")
-                print(traceback.format_exc())
-                self.stop()
-                sc.sticky.pop(STICKY_KEY, None)
-                return False
+    def _refresh(self):
+        """Rebuilds if dirty; on error, reports once and switches off."""
+        if not self.dirty:
             return True
+        try:
+            self.rebuild(Rhino.RhinoDoc.ActiveDoc)
+        except Exception:
+            self._fail()
+            return False
+        return True
 
-        def CalculateBoundingBox(self, e):
-            """Includes the dots in the view bounding box."""
-            if self._refresh() and self.box.IsValid:
-                e.IncludeBoundingBox(self.box)
+    def _fail(self):
+        """Prints the current exception and switches the display off."""
+        print("pkBlockNames: error, switched off.")
+        print(traceback.format_exc())
+        self.stop()
+        sc.sticky.pop(STICKY_KEY, None)
 
-        def DrawForeground(self, e):
-            """Draws the dots on top of the geometry."""
-            if not self._refresh():
-                return
-            view = e.Viewport.ParentView
-            if (
-                isinstance(view, Rhino.Display.RhinoPageView)
-                and e.Viewport.Id == view.MainViewport.Id
-            ):
-                return
-            display = e.Display
-            for point, name, dot, text in self.entries:
-                display.DrawDot(point, name, dot, text)
+    def _visible(self, viewport, box):
+        """Returns True if a group of dots may show in a viewport.
 
-        def start(self):
-            """Subscribes to document events and enables drawing."""
-            if not self._subscribed:
-                for event_name in _EVENTS:
-                    event = getattr(Rhino.RhinoDoc, event_name, None)
-                    if event is None:
-                        continue
-                    event += self._handler
-                    self._subscribed.append(event_name)
-            self.dirty = True
-            self.Enabled = True
+        The box is grown by the half width of the widest dot, measured in
+        world units at the box centre, so dots anchored just outside the
+        view still draw their visible part.
+        """
+        ok, pixels_per_unit = viewport.GetWorldToScreenScale(box.Center)
+        if ok and pixels_per_unit > 0:
+            box = _inflated(box, self.margin_pixels / pixels_per_unit)
+        return viewport.IsVisible(box)
 
-        def stop(self):
-            """Disables drawing and unsubscribes from document events."""
-            self.Enabled = False
-            for event_name in self._subscribed:
-                event = getattr(Rhino.RhinoDoc, event_name)
-                event -= self._handler
-            self._subscribed = []
+    def _on_draw(self, sender, e):
+        """DrawForeground handler: draws the dots of the visible groups."""
+        if not self._refresh():
+            return
+        viewport = e.Viewport
+        view = viewport.ParentView
+        if (
+            isinstance(view, Rhino.Display.RhinoPageView)
+            and viewport.Id == view.MainViewport.Id
+        ):
+            return
+        try:
+            draw_dot = e.Display.DrawDot.Overloads[_DRAW_DOT]
+            for box, members in self.groups:
+                if not self._visible(viewport, box):
+                    continue
+                for text_dot, dot, text in members:
+                    draw_dot(text_dot, dot, text, _BORDER)
+        except Exception:
+            self._fail()
 
-    return BlockNamesConduit
+    def start(self):
+        """Subscribes to document and display events."""
+        if not self._subscribed:
+            for event_name in _EVENTS:
+                event = getattr(Rhino.RhinoDoc, event_name, None)
+                if event is None:
+                    continue
+                event += self._doc_handler
+                self._subscribed.append(event_name)
+        if not self._drawing:
+            Rhino.Display.DisplayPipeline.DrawForeground += self._draw_handler
+            self._drawing = True
+        self.dirty = True
 
-
-def conduit_class():
-    """Returns the conduit class, defined once per Rhino session."""
-    cls = sc.sticky.get(_CLASS_KEY)
-    if cls is None:
-        cls = _make_class()
-        sc.sticky[_CLASS_KEY] = cls
-    return cls
+    def stop(self):
+        """Unsubscribes from document and display events."""
+        if self._drawing:
+            Rhino.Display.DisplayPipeline.DrawForeground -= self._draw_handler
+            self._drawing = False
+        for event_name in self._subscribed:
+            event = getattr(Rhino.RhinoDoc, event_name)
+            event -= self._doc_handler
+        self._subscribed = []

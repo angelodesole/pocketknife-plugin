@@ -50,6 +50,13 @@ whole cache is rebuilt once, lazily, at the next draw. No per-object
 incremental updates: a Move of 1000 instances fires 1000 events but costs one
 rebuild, and there is no partial update that can go stale.
 
+Drawing speed (revised 2026-12-02 after timing in Rhino): the dots are drawn
+from the static `DisplayPipeline.DrawForeground` event, not from a Python
+subclass of `DisplayConduit` (pythonnet overrides every virtual method, so
+Rhino would call per-object channels into Python). The cache is split into
+compact groups of dots; groups outside the view are skipped. See Task 2b of
+the plan.
+
 ## Behavior
 
 Command line (my call: Enter toggles, so the common case is one keystroke):
@@ -105,8 +112,9 @@ register them twice.
 - `src/pocketknife/blocknames.py` (pure, tested with pytest):
   - `definition_color(name: str) -> tuple[int, int, int]`;
   - `text_color(rgb) -> tuple[int, int, int]` (black or white by relative
-    luminance).
-- `src/pocketknife/rhinoblocknames.py` (Rhino only): the conduit class, the
+    luminance);
+  - `group_points(points, size) -> list[list[int]]` (groups culled together).
+- `src/pocketknife/rhinoblocknames.py` (Rhino only): the display class, the
   cache rebuild, the event subscription and unsubscription.
 - `sandbox/pkBlockNames.py`: the prototype command (sandbox bootstrap),
   following the project workflow, then promotion.

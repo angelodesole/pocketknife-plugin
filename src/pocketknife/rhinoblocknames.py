@@ -1,36 +1,19 @@
 """Draws block names as dots in the viewports (Rhino 8 only).
 
-The display keeps a cache of dots, split into compact groups. Document
-events only mark it dirty; the next redraw rebuilds it once, so pan and zoom
-only read the cache, and groups outside the view are skipped.
-
-It hooks the static ``DisplayPipeline.DrawForeground`` event instead of
-subclassing ``DisplayConduit``: a Python subclass overrides every virtual
-method, so Rhino would also call the per-object channels (``ObjectCulling``,
-``PreDrawObject``) into Python for each object at every frame.
+The drawing is ``DotsDisplay``'s. Document events only mark the cache dirty;
+the next redraw rebuilds it once, so pan and zoom only read the cache.
 """
 
 from __future__ import annotations
 
-import traceback
-
 import Rhino
 import Rhino.Geometry as rg
 import scriptcontext as sc
-import System
 
-from pocketknife.blocknames import dot_colors, group_points
+from pocketknife.blocknames import dot_colors
+from pocketknife.rhinodots import DotsDisplay, color
 
 STICKY_KEY = "pkBlockNames.conduit"
-
-GROUP_SIZE = 32
-"""Largest group of dots culled together against the view."""
-
-_CHAR_PIXELS = 4.0
-"""Half the width of one dot character, in pixels, for the cull margin."""
-
-_PAD_PIXELS = 12.0
-"""Half the dot padding, in pixels, for the cull margin."""
 
 _EVENTS = (
     "AddRhinoObject",
@@ -44,20 +27,6 @@ _EVENTS = (
     "EndOpenDocument",
     "ActiveDocumentChanged",
 )
-
-_DRAW_DOT = (
-    rg.TextDot,
-    System.Drawing.Color,
-    System.Drawing.Color,
-    System.Drawing.Color,
-)
-"""Signature of the ``DrawDot`` overload used, resolved once per frame.
-
-Prebuilt ``TextDot`` objects save converting the name at every call; with a
-black border they draw exactly as ``DrawDot(point, text, dot, text)``.
-"""
-
-_BORDER = System.Drawing.Color.Black
 
 
 def _transformed_box(box, xform):
@@ -113,26 +82,10 @@ def _instance_objects(doc):
     return result
 
 
-def _color(rgb):
-    """Returns a System.Drawing.Color from an RGB tuple."""
-    return System.Drawing.Color.FromArgb(rgb[0], rgb[1], rgb[2])
-
-
-def _inflated(box, margin):
-    """Returns a box grown by ``margin`` on every side."""
-    low, high = box.Min, box.Max
-    return rg.BoundingBox(
-        low.X - margin,
-        low.Y - margin,
-        low.Z - margin,
-        high.X + margin,
-        high.Y + margin,
-        high.Z + margin,
-    )
-
-
-class BlockNamesDisplay:
+class BlockNamesDisplay(DotsDisplay):
     """Draws the definition name of each visible block instance."""
+
+    label = "pkBlockNames"
 
     def __init__(self, mode):
         """Initialises a display that draws nothing until started.
@@ -140,15 +93,11 @@ class BlockNamesDisplay:
         Args:
             mode: One of ``pocketknife.blocknames.COLOR_MODES``.
         """
+        super().__init__()
         self.mode = mode
         self.dirty = True
-        self.entries = []
-        self.groups = []
-        self.margin_pixels = _PAD_PIXELS
         self._doc_handler = self._on_event
-        self._draw_handler = self._on_draw
         self._subscribed = []
-        self._drawing = False
 
     def _on_event(self, sender, e):
         """Document event handler: marks the cache dirty."""
@@ -163,16 +112,13 @@ class BlockNamesDisplay:
         Returns:
             The number of dots.
         """
-        self.entries = []
-        self.groups = []
-        self.margin_pixels = _PAD_PIXELS
         self.dirty = False
         if doc is None:
+            self.set_dots([])
             return 0
         boxes = {}
         colors = {}
-        points = []
-        longest = 0
+        dots = []
         for rhino_object in _instance_objects(doc):
             definition = rhino_object.InstanceDefinition
             if definition is None:
@@ -184,19 +130,13 @@ class BlockNamesDisplay:
             name = definition.Name
             if name not in colors:
                 dot, text = dot_colors(name, self.mode)
-                colors[name] = (_color(dot), _color(text))
-                longest = max(longest, len(name))
+                colors[name] = (color(dot), color(text))
             dot, text = colors[name]
-            self.entries.append((rg.TextDot(name, point), dot, text))
-            points.append(point)
-        self.margin_pixels = _PAD_PIXELS + _CHAR_PIXELS * longest
-        coordinates = [(p.X, p.Y, p.Z) for p in points]
-        for indices in group_points(coordinates, GROUP_SIZE):
-            box = rg.BoundingBox([points[i] for i in indices])
-            self.groups.append((box, [self.entries[i] for i in indices]))
+            dots.append((point, name, dot, text))
+        self.set_dots(dots)
         return len(self.entries)
 
-    def _refresh(self):
+    def _before_draw(self):
         """Rebuilds if dirty; on error, reports once and switches off."""
         if not self.dirty:
             return True
@@ -209,43 +149,8 @@ class BlockNamesDisplay:
 
     def _fail(self):
         """Prints the current exception and switches the display off."""
-        print("pkBlockNames: error, switched off.")
-        print(traceback.format_exc())
-        self.stop()
+        super()._fail()
         sc.sticky.pop(STICKY_KEY, None)
-
-    def _visible(self, viewport, box):
-        """Returns True if a group of dots may show in a viewport.
-
-        The box is grown by the half width of the widest dot, measured in
-        world units at the box centre, so dots anchored just outside the
-        view still draw their visible part.
-        """
-        ok, pixels_per_unit = viewport.GetWorldToScreenScale(box.Center)
-        if ok and pixels_per_unit > 0:
-            box = _inflated(box, self.margin_pixels / pixels_per_unit)
-        return viewport.IsVisible(box)
-
-    def _on_draw(self, sender, e):
-        """DrawForeground handler: draws the dots of the visible groups."""
-        if not self._refresh():
-            return
-        viewport = e.Viewport
-        view = viewport.ParentView
-        if (
-            isinstance(view, Rhino.Display.RhinoPageView)
-            and viewport.Id == view.MainViewport.Id
-        ):
-            return
-        try:
-            draw_dot = e.Display.DrawDot.Overloads[_DRAW_DOT]
-            for box, members in self.groups:
-                if not self._visible(viewport, box):
-                    continue
-                for text_dot, dot, text in members:
-                    draw_dot(text_dot, dot, text, _BORDER)
-        except Exception:
-            self._fail()
 
     def start(self):
         """Subscribes to document and display events."""
@@ -256,16 +161,12 @@ class BlockNamesDisplay:
                     continue
                 event += self._doc_handler
                 self._subscribed.append(event_name)
-        if not self._drawing:
-            Rhino.Display.DisplayPipeline.DrawForeground += self._draw_handler
-            self._drawing = True
+        super().start()
         self.dirty = True
 
     def stop(self):
         """Unsubscribes from document and display events."""
-        if self._drawing:
-            Rhino.Display.DisplayPipeline.DrawForeground -= self._draw_handler
-            self._drawing = False
+        super().stop()
         for event_name in self._subscribed:
             event = getattr(Rhino.RhinoDoc, event_name)
             event -= self._doc_handler

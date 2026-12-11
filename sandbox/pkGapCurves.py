@@ -36,7 +36,9 @@ def _pick_points():
 
     def draw(sender, e):
         for point in points:
-            e.Display.DrawPoint(point, System.Drawing.Color.Red)
+            e.Display.DrawPoint(
+                point, Rhino.Display.PointStyle.X, 4, System.Drawing.Color.Red
+            )
 
     while True:
         gp = Rhino.Input.Custom.GetPoint()
@@ -63,7 +65,8 @@ def main():
         f"pkGapCurves_{int(doc.ModelUnitSystem)}",
         ObjectType.Curve | ObjectType.Point,
         number_options={
-            "Gap": (100 * tol, tol, _MAX),
+            # A gap of a few tolerances cuts nothing: its pieces are dropped.
+            "Gap": (100 * tol, 4 * tol, _MAX),
             "Tolerance": (10 * tol, tol, _MAX),
         },
     )
@@ -95,19 +98,25 @@ def main():
     )
 
     undo = doc.BeginUndoRecord("pkGapCurves")
-    added, not_added = [], set()
+    by_origin = {}
+    not_added = set()
     try:
         for piece, origin in zip(result.pieces, result.origins):
+            if origin in not_added:
+                continue
             attributes = targets[origin].Attributes.Duplicate()
             curve_id = doc.Objects.AddCurve(piece, attributes)
             if curve_id == System.Guid.Empty:
+                # Never lose geometry, never duplicate it: keep the input
+                # and take back the pieces of it already added.
                 not_added.add(origin)
+                for added_id in by_origin.pop(origin, []):
+                    doc.Objects.Delete(added_id, True)
             else:
-                added.append(curve_id)
-        for i in result.cut:
-            # Never lose geometry: keep an input if any of its pieces failed.
-            if i not in not_added:
-                doc.Objects.Delete(targets[i], True)
+                by_origin.setdefault(origin, []).append(curve_id)
+        cut = [i for i in result.cut if i not in not_added]
+        for i in cut:
+            doc.Objects.Delete(targets[i], True)
         if values["DeleteCutters"] == "Yes":
             for i in result.used:
                 if i < len(point_objects):
@@ -116,21 +125,24 @@ def main():
         if undo:
             doc.EndUndoRecord(undo)
 
+    failed = sorted(set(result.failed) | not_added)
     doc.Objects.UnselectAll()
-    for curve_id in added:
-        doc.Objects.Select(curve_id)
-    for i in range(len(targets)):
-        if i not in result.cut or i in not_added:
-            doc.Objects.Select(targets[i].Id)
+    for ids in by_origin.values():
+        for curve_id in ids:
+            doc.Objects.Select(curve_id)
+    for i in sorted(set(result.inside) | set(failed)):
+        doc.Objects.Select(targets[i].Id)
+    gaps = result.gaps
+    if not_added:
+        gaps -= sum(result.gap_counts[i] for i in not_added)
     missed = len(points) - len(set(result.used))
     print(
-        f"pkGapCurves: {result.gaps} gaps in {len(result.cut)} curves; "
+        f"pkGapCurves: {gaps} gaps in {len(cut)} curves; "
         f"{missed} points cut nothing; {len(result.inside)} curves inside a "
         "gap left untouched."
     )
-    failed = len(set(result.failed) | not_added)
     if failed:
-        print(f"  {failed} curve(s) could not be cut and were kept as they are.")
+        print(f"  {len(failed)} curve(s) could not be cut and were kept as they are.")
     doc.Views.Redraw()
     return Rhino.Commands.Result.Success
 

@@ -131,9 +131,8 @@ Do this only after the user approves the prototype in Rhino:
   working file (`WriteFile` with `UpdateDocumentPath = False`), keeping the
   document's modified flag; `Name=Number/Date`, `SaveCurrent=No/Yes`. Logic
   in `freeze.py`.
-
 - **pkGapCurves**: cuts a gap in curves around points (crossings, labels).
-  Per point and per pass of a curve within `Distance`, the stretch inside the
+  Per point and per pass of a curve within `Tolerance`, the stretch inside the
   sphere of diameter `Gap` centred on the closest point is removed; gaps on
   one curve merge; a curve entirely inside a gap is left and reported.
   Points come from the selection or `Int` snaps; `DeleteCutters`. Logic in
@@ -198,7 +197,6 @@ Do this only after the user approves the prototype in Rhino:
   4. `SaveCurrent=Yes`: freeze written and working file saved.
   5. A never saved document: error, nothing written.
   6. Open a freeze: same objects, layers, materials and blocks.
-
 - **pkGapCurves** (prototype, not tested in Rhino yet):
   1. A grid of lines, points at the crossings, only the horizontals
      selected: horizontals get centred gaps, verticals intact, points

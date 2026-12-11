@@ -41,6 +41,10 @@ points = as_list(P)  # noqa: F821
 tolerance = document_tolerance()
 gap = G if G is not None else 100 * tolerance  # noqa: F821
 distance = T if T is not None else 10 * tolerance  # noqa: F821
+if gap < 4 * tolerance:
+    # A gap of a few tolerances cuts nothing: its pieces are dropped.
+    gap = 4 * tolerance
+    warn(f"Gap raised to the minimum {gap:g}.")
 
 C, X = [], []
 if curves:

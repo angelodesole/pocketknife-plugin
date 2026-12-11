@@ -25,6 +25,11 @@ from pocketknife.intervals import (
 )
 
 _ANGLE_TOL = math.radians(1.0)
+# Axis of the gap spheres. A sphere brep has its seam meridian and poles on
+# the axes of its plane; a skewed axis keeps them off the usual directions
+# of drawn lines (a horizontal line through the centre would cross the seam
+# of a World-aligned sphere).
+_SPHERE_AXIS = rg.Vector3d(0.31, 0.47, 0.83)
 
 
 class GapResult(NamedTuple):
@@ -39,6 +44,7 @@ class GapResult(NamedTuple):
         failed: Inputs left untouched because Rhino could not trim them.
         used: Indices in ``points`` that made at least one gap on a cut curve.
         gaps: Gaps made on cut curves, merged gaps counted once per input gap.
+        gap_counts: Gaps made on each cut curve, by index in ``curves``.
     """
 
     pieces: list
@@ -48,6 +54,7 @@ class GapResult(NamedTuple):
     failed: list
     used: list
     gaps: int
+    gap_counts: dict
 
 
 def _domain(curve: rg.Curve) -> tuple[float, float]:
@@ -97,7 +104,7 @@ def _sphere_runs(
         return []
     domain = _domain(curve)
     closed = curve.IsClosed
-    brep = rg.Sphere(center, radius).ToBrep()
+    brep = rg.Sphere(rg.Plane(center, _SPHERE_AXIS), radius).ToBrep()
     crossings = _crossings(curve, brep, tol) if brep is not None else []
     pieces = split_domain(domain, crossings, [], closed, _param_tol(curve, tol))
     classified = []
@@ -144,6 +151,27 @@ def _closest_in_run(
     return None
 
 
+def _ends_on_sphere(
+    curve: rg.Curve, hole: Piece, center: rg.Point3d, radius: float, tol: float
+) -> bool:
+    """True if both ends of a gap lie on its sphere or at an open curve end.
+
+    A closed curve lying entirely inside the sphere (one run over the whole
+    domain) also passes. A missed crossing would make a gap end elsewhere.
+    """
+    lo, hi = _domain(curve)
+    ptol = _param_tol(curve, tol)
+    if curve.IsClosed and abs(hole.t0 - lo) <= ptol and abs(hole.t1 - hi) <= ptol:
+        return True
+    for t in (hole.t0, hole.t1):
+        at_end = abs(t - lo) <= ptol or abs(t - hi) <= ptol
+        if at_end and not curve.IsClosed:
+            continue
+        if abs(curve.PointAt(t).DistanceTo(center) - radius) > tol:
+            return False
+    return True
+
+
 def _box(curve: rg.Curve, pad: float) -> tuple:
     box = curve.GetBoundingBox(False)
     return (
@@ -185,7 +213,7 @@ def gap_curves(
         The gap result. Inputs not listed in ``cut``, ``inside`` or
         ``failed`` got no gap.
     """
-    result = GapResult([], [], [], [], [], [], 0)
+    result = GapResult([], [], [], [], [], [], 0, {})
     used: set[int] = set()
     gaps = 0
     for k, curve in enumerate(curves):
@@ -197,13 +225,21 @@ def gap_curves(
         for j, point in enumerate(points):
             if not _in_box(point, box):
                 continue
+            ok, t = curve.ClosestPoint(point)
+            if not ok or curve.PointAt(t).DistanceTo(point) > distance:
+                continue
             for run in _sphere_runs(curve, point, distance, tol):
                 t = _closest_in_run(curve, point, run, tol)
                 if t is None:
                     continue
-                spots = _sphere_runs(curve, curve.PointAt(t), gap / 2.0, tol)
+                center = curve.PointAt(t)
+                spots = _sphere_runs(curve, center, gap / 2.0, tol)
                 hole = run_containing(spots, t, domain)
-                if hole is None:
+                if hole is None or not _ends_on_sphere(
+                    curve, hole, center, gap / 2.0, tol
+                ):
+                    # No gap here: a gap not ending on its sphere comes from
+                    # a missed crossing.
                     continue
                 intervals.append((hole.t0, hole.t1))
                 makers.add(j)
@@ -224,5 +260,6 @@ def gap_curves(
         result.origins.extend([k] * len(trimmed))
         used |= makers
         gaps += len(intervals)
+        result.gap_counts[k] = len(intervals)
     result.used.extend(sorted(used))
     return result._replace(gaps=gaps)

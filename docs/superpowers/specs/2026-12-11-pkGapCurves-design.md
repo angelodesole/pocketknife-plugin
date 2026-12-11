@@ -76,7 +76,8 @@ Select curves and gap points  Gap=0.1  Tolerance=0.01  DeleteCutters=Yes
   to the document.
 - `Gap`: diameter, i.e. the gap width on a straight line (my call). Initial
   value 100 × model absolute tolerance (0.1 m at 0.001 m, 1 mm at 0.01 mm),
-  then remembered (my call). `Tolerance`: initial value 10 × model absolute
+  then remembered (my call). Minimum 4 × model absolute tolerance, since a smaller
+  gap cuts nothing (the command option and the GH input are both clamped). `Tolerance`: initial value 10 × model absolute
   tolerance, remembered (my call). Options remembered in `sc.sticky`
   together with the document's unit system; in a document with other units
   `Gap` and `Tolerance` go back to their initial values (my call: 0.1 from a

@@ -8,13 +8,13 @@
   "id": "9e3c1f4a-6b2d-4c8e-a5f7-3d1b9e0c7a42",
   "identity": {
     "name": "PocketKnife",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "publisher": {
       "email": "hello@extrdd.com",
       "name": "extrdd",
       "url": "https://extrdd.com/"
     },
-    "description": "Pocket Knife: free, open-source Rhino 8 commands and Grasshopper components (layers, inner points, minimum bounding boxes and rectangles, curve cleaning, clipping and rebuilding, footprints).",
+    "description": "Pocket Knife: free, open-source Rhino 8 commands and Grasshopper components (layers, inner points, minimum bounding boxes and rectangles, curve cleaning, clipping, rebuilding and gaps, footprints, block names, freezes).",
     "copyright": "Copyright (c) 2026 Pocket Knife contributors",
     "license": "MIT",
     "url": "https://extrdd.com/docs/pocketknife",

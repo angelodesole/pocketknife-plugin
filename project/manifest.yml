@@ -12,8 +12,9 @@ description: >
   Free, open-source Rhino 8 commands and Grasshopper components: layer color
   from material, copy to a mirrored layer structure, inner point (pole of
   inaccessibility), minimum bounding box, minimum bounding rectangle, orient
-  to minimum rectangle, clean, clip and rebuild curves (Make2D, Revit,
-  SketchUp), and footprints of many objects with real holes.
+  to minimum rectangle, clean, clip, rebuild and gap curves (Make2D, Revit,
+  SketchUp), footprints of many objects with real holes, block names shown
+  as dots, and restore points (freezes) of the open model.
 url: https://extrdd.com/docs/pocketknife
 icon: icon.png
 keywords:
@@ -27,6 +28,10 @@ keywords:
 - clipping
 - rebuild
 - footprint
+- gap
+- line-break
+- blocks
+- backup
 - outline
 - grasshopper
 # Plug-in id (PROJECT_ID in tools/build_project.py): lets Rhino find the

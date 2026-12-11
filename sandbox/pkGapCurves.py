@@ -1,0 +1,137 @@
+#! python3
+"""Open gaps in curves around points, like a hidden-line break.
+
+Prototype of the Pocket Knife command. Run it with _RunPythonScript.
+Select curves and point objects (or pick points when none are selected).
+Around the closest point on each curve within Tolerance, the stretch of the
+curve inside a circle of diameter Gap is removed. Curves lying entirely
+inside a gap are left untouched.
+"""
+
+import os
+import sys
+
+_SRC = os.path.normpath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
+)
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
+for _name in [m for m in sys.modules if m.split(".")[0] == "pocketknife"]:
+    del sys.modules[_name]
+
+import Rhino
+import scriptcontext as sc
+import System
+
+from pocketknife.rhinogaps import gap_curves
+from pocketknife.rhinoui import get_objects_with_options
+
+ObjectType = Rhino.DocObjects.ObjectType
+_MAX = 1e9
+
+
+def _pick_points():
+    """Asks for points one by one; returns a list, or None on Esc."""
+    points = []
+
+    def draw(sender, e):
+        for point in points:
+            e.Display.DrawPoint(point, System.Drawing.Color.Red)
+
+    while True:
+        gp = Rhino.Input.Custom.GetPoint()
+        gp.SetCommandPrompt("Pick gap point (Enter when done)")
+        gp.AcceptNothing(True)
+        gp.DynamicDraw += draw
+        result = gp.Get()
+        gp.DynamicDraw -= draw
+        if result == Rhino.Input.GetResult.Point:
+            points.append(gp.Point())
+        elif result == Rhino.Input.GetResult.Nothing:
+            return points
+        else:
+            return None
+
+
+def main():
+    """Runs the command."""
+    doc = sc.doc
+    tol = doc.ModelAbsoluteTolerance
+    picked = get_objects_with_options(
+        "Select curves and gap points",
+        {"DeleteCutters": ("Yes", "No")},
+        f"pkGapCurves_{int(doc.ModelUnitSystem)}",
+        ObjectType.Curve | ObjectType.Point,
+        number_options={
+            "Gap": (100 * tol, tol, _MAX),
+            "Tolerance": (10 * tol, tol, _MAX),
+        },
+    )
+    if picked is None:
+        return Rhino.Commands.Result.Cancel
+    objects, values = picked
+
+    targets = [obj for obj in objects if obj.ObjectType == ObjectType.Curve]
+    point_objects = [obj for obj in objects if obj.ObjectType == ObjectType.Point]
+    if not targets:
+        print("pkGapCurves: no curves selected.")
+        return Rhino.Commands.Result.Cancel
+    if point_objects:
+        points = [obj.Geometry.Location for obj in point_objects]
+    else:
+        points = _pick_points()
+        if points is None:
+            return Rhino.Commands.Result.Cancel
+        if not points:
+            print("pkGapCurves: no points picked.")
+            return Rhino.Commands.Result.Cancel
+
+    result = gap_curves(
+        [obj.Geometry for obj in targets],
+        points,
+        values["Gap"],
+        values["Tolerance"],
+        tol,
+    )
+
+    undo = doc.BeginUndoRecord("pkGapCurves")
+    added, not_added = [], set()
+    for piece, origin in zip(result.pieces, result.origins):
+        attributes = targets[origin].Attributes.Duplicate()
+        curve_id = doc.Objects.AddCurve(piece, attributes)
+        if curve_id == System.Guid.Empty:
+            not_added.add(origin)
+        else:
+            added.append(curve_id)
+    for i in result.cut:
+        # Never lose geometry: keep an input if any of its pieces failed.
+        if i not in not_added:
+            doc.Objects.Delete(targets[i], True)
+    if values["DeleteCutters"] == "Yes":
+        for i in result.used:
+            if i < len(point_objects):
+                doc.Objects.Delete(point_objects[i], True)
+    if undo:
+        doc.EndUndoRecord(undo)
+
+    doc.Objects.UnselectAll()
+    for curve_id in added:
+        doc.Objects.Select(curve_id)
+    for i in range(len(targets)):
+        if i not in result.cut or i in not_added:
+            doc.Objects.Select(targets[i].Id)
+    missed = len(points) - len(set(result.used))
+    print(
+        f"pkGapCurves: {result.gaps} gaps in {len(result.cut)} curves; "
+        f"{missed} points cut nothing; {len(result.inside)} curves inside a "
+        "gap left untouched."
+    )
+    failed = len(set(result.failed) | not_added)
+    if failed:
+        print(f"  {failed} curve(s) could not be cut and were kept as they are.")
+    doc.Views.Redraw()
+    return Rhino.Commands.Result.Success
+
+
+if __name__ == "__main__":
+    main()

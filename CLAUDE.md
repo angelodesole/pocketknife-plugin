@@ -85,9 +85,9 @@ Do this only after the user approves the prototype in Rhino:
 | `pkRebuildCurves` | `commands/pkRebuildCurves.py`, GH `grasshopper/pkRebuildCurves.py` | `specs/2026-11-27-pkRebuildCurves-design.md`, `plans/2026-11-28-pkRebuildCurves.md`; adaptive knots: `specs/2026-11-29-pkRebuildCurves-adaptive-knots-design.md`, `plans/2026-11-29-pkRebuildCurves-adaptive-knots.md` | Released in 0.1.0; adaptive-knot fit released in 0.1.1 |
 | `pkFootprint` | `commands/pkFootprint.py`, GH `grasshopper/pkFootprint.py` | `specs/2026-11-28-pkFootprint-design.md`, `plans/2026-11-28-pkFootprint.md` | Released in 0.1.0 |
 | `pkInfo` | `commands/pkInfo.py` (no GH) | `specs/2026-11-28-pkInfo-design.md`, `plans/2026-11-28-pkInfo.md` | Released in 0.1.0 |
-| `pkBlockNames` | `commands/pkBlockNames.py` (no GH) | `specs/2026-12-01-pkBlockNames-design.md`, `plans/2026-12-01-pkBlockNames.md` (Task 2b: drawing speed) | Promoted 2026-12-02, unreleased; project not regenerated yet |
-| `pkFreeze` | `commands/pkFreeze.py` (no GH) | `specs/2026-12-01-pkFreeze-design.md`, `plans/2026-12-01-pkFreeze.md` | Promoted 2026-12-02, unreleased; project not regenerated yet |
-| `pkGapCurves` | `commands/pkGapCurves.py`, GH `grasshopper/pkGapCurves.py` | `specs/2026-12-11-pkGapCurves-design.md`, `plans/2026-12-11-pkGapCurves.md` | Promoted 2026-12-11, unreleased; project not regenerated yet |
+| `pkBlockNames` | `commands/pkBlockNames.py` (no GH) | `specs/2026-12-01-pkBlockNames-design.md`, `plans/2026-12-01-pkBlockNames.md` (Task 2b: drawing speed) | Promoted 2026-12-02, unreleased; in the project regenerated 2026-12-11 |
+| `pkFreeze` | `commands/pkFreeze.py` (no GH) | `specs/2026-12-01-pkFreeze-design.md`, `plans/2026-12-01-pkFreeze.md` | Promoted 2026-12-02, unreleased; in the project regenerated 2026-12-11 |
+| `pkGapCurves` | `commands/pkGapCurves.py`, GH `grasshopper/pkGapCurves.py` | `specs/2026-12-11-pkGapCurves-design.md`, `plans/2026-12-11-pkGapCurves.md` | Promoted 2026-12-11, unreleased; in the project regenerated 2026-12-11 |
 | Block groups spike | `sandbox/spikeBlockGroups.py` | — | Done: groups are lost in script-built definitions and after Explode, user text survives; native `_Block` renames groups and keeps one per object |
 | Release script | `tools/release.py`, logic in `tools/releasing.py` | `specs/2026-11-28-release-script-design.md`, `plans/2026-11-28-release-script.md` | Done, used for 0.1.0; see `docs/releasing.md` |
 | Read/Write CSV | — | — | Dropped (LunchBox is enough) |

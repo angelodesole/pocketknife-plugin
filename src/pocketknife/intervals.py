@@ -32,7 +32,8 @@ class Piece(NamedTuple):
     state: str
 
 
-def _in_interval(t: float, lo: float, hi: float) -> bool:
+def in_interval(t: float, lo: float, hi: float) -> bool:
+    """True if ``t`` lies in ``[lo, hi]``, wrapping the seam when ``lo > hi``."""
     if lo <= hi:
         return lo <= t <= hi
     return t >= lo or t <= hi
@@ -106,7 +107,7 @@ def split_domain(
     out = []
     for piece in pieces:
         mid = piece_mid(piece, domain)
-        on_boundary = any(_in_interval(mid, a, b) for a, b in overlaps)
+        on_boundary = any(in_interval(mid, a, b) for a, b in overlaps)
         out.append(piece._replace(state=BOUNDARY if on_boundary else ""))
     return out
 

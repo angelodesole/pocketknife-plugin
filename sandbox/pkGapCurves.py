@@ -96,23 +96,25 @@ def main():
 
     undo = doc.BeginUndoRecord("pkGapCurves")
     added, not_added = [], set()
-    for piece, origin in zip(result.pieces, result.origins):
-        attributes = targets[origin].Attributes.Duplicate()
-        curve_id = doc.Objects.AddCurve(piece, attributes)
-        if curve_id == System.Guid.Empty:
-            not_added.add(origin)
-        else:
-            added.append(curve_id)
-    for i in result.cut:
-        # Never lose geometry: keep an input if any of its pieces failed.
-        if i not in not_added:
-            doc.Objects.Delete(targets[i], True)
-    if values["DeleteCutters"] == "Yes":
-        for i in result.used:
-            if i < len(point_objects):
-                doc.Objects.Delete(point_objects[i], True)
-    if undo:
-        doc.EndUndoRecord(undo)
+    try:
+        for piece, origin in zip(result.pieces, result.origins):
+            attributes = targets[origin].Attributes.Duplicate()
+            curve_id = doc.Objects.AddCurve(piece, attributes)
+            if curve_id == System.Guid.Empty:
+                not_added.add(origin)
+            else:
+                added.append(curve_id)
+        for i in result.cut:
+            # Never lose geometry: keep an input if any of its pieces failed.
+            if i not in not_added:
+                doc.Objects.Delete(targets[i], True)
+        if values["DeleteCutters"] == "Yes":
+            for i in result.used:
+                if i < len(point_objects):
+                    doc.Objects.Delete(point_objects[i], True)
+    finally:
+        if undo:
+            doc.EndUndoRecord(undo)
 
     doc.Objects.UnselectAll()
     for curve_id in added:

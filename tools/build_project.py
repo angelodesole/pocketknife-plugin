@@ -62,6 +62,7 @@ COMMANDS = (
     "pkOrientToMinRect",
     "pkCleanCurves",
     "pkClipCurves",
+    "pkGapCurves",
     "pkRebuildCurves",
     "pkFootprint",
     "pkBlockNames",
@@ -209,6 +210,28 @@ COMPONENTS = {
         (
             ("I", "Kept pieces"),
             ("X", "Index in C of the curve each piece comes from"),
+        ),
+    ),
+    "pkGapCurves": (
+        "1c43195b-0fdb-4239-af1b-cd2644c24e2d",
+        "pkGap",
+        "Interrupts curves with a gap (a circle of diameter G) around points, "
+        "on every pass within T of a point.",
+        (
+            ("C", "Curve", "list", True, "Curves to interrupt"),
+            ("P", "Point3d", "list", True, "Gap points"),
+            ("G", "double", "item", False, "Gap diameter (100x document tolerance)"),
+            (
+                "T",
+                "double",
+                "item",
+                False,
+                "Max distance from point to curve (10x document tolerance)",
+            ),
+        ),
+        (
+            ("C", "Pieces and untouched curves"),
+            ("X", "Index in C of the curve each output comes from"),
         ),
     ),
     "pkRebuildCurves": (

@@ -157,3 +157,23 @@ to the gap tolerance are closed.
 |---|---|
 | `C` | Closed footprint curves (islands and holes) |
 | `O` | Curves that could not be closed (warning when not empty) |
+
+## pkGapCurves
+
+Nickname `pkGap`. Cuts a gap in curves around points, for crossings or
+labels. For every point and every pass of a curve within the max distance, the
+stretch of the curve inside the sphere of the gap diameter centred on the
+closest point is removed; gaps on one curve merge. Curves not cut, and curves
+lying entirely inside a gap, pass through unchanged.
+
+| Input | Type hint | Access | Default | Meaning |
+|---|---|---|---|---|
+| `C` | Curve | list | – | Curves to interrupt |
+| `P` | Point3d | list | – | Gap points |
+| `G` | float | item | 100x document tolerance | Gap diameter |
+| `T` | float | item | 10x document tolerance | Max distance from point to curve |
+
+| Output | Meaning |
+|---|---|
+| `C` | Pieces and untouched curves |
+| `X` | Index in `C` of the curve each output comes from |

@@ -13,6 +13,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - `pkFreeze`: write a restore point of the open model to a `_freeze` folder
   next to it, unsaved changes included, while Rhino stays on the working
   file. Numbered or dated names; earlier freezes are never overwritten.
+- `pkGapCurves` command and Grasshopper component (`pkGap`): interrupt
+  curves with a gap around points, as where a line passes under another.
+  Select curves and points, or pick the points; the gap is a circle of
+  diameter `Gap` centred on each curve passing within `Tolerance`.
 
 ## [0.1.1] - 2026-11-29
 

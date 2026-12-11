@@ -21,6 +21,7 @@ embedded in Rhino 8).
 | [`pkOrientToMinRect`](docs/commands/pkOrientToMinRect.md) | Rotate objects so their min rectangle aligns to X or Y. | ✓ |
 | [`pkCleanCurves`](docs/commands/pkCleanCurves.md) | Clean messy curve networks (Make2D): no duplicates, straight joins. | ✓ |
 | [`pkClipCurves`](docs/commands/pkClipCurves.md) | Clip curves with mask shapes, keeping the inside or the outside. | ✓ |
+| [`pkGapCurves`](docs/commands/pkGapCurves.md) | Interrupt curves with a gap around points, as at line crossings. | ✓ |
 | [`pkRebuildCurves`](docs/commands/pkRebuildCurves.md) | Rebuild faceted curves into lines, true arcs and minimal NURBS. | ✓ |
 | [`pkFootprint`](docs/commands/pkFootprint.md) | Closed union outline of many objects on a plane, with real holes. | ✓ |
 | [`pkBlockNames`](docs/commands/pkBlockNames.md) | Show block definition names as dots, without adding objects. | – |

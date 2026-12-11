@@ -87,6 +87,7 @@ Do this only after the user approves the prototype in Rhino:
 | `pkInfo` | `commands/pkInfo.py` (no GH) | `specs/2026-11-28-pkInfo-design.md`, `plans/2026-11-28-pkInfo.md` | Released in 0.1.0 |
 | `pkBlockNames` | `commands/pkBlockNames.py` (no GH) | `specs/2026-12-01-pkBlockNames-design.md`, `plans/2026-12-01-pkBlockNames.md` (Task 2b: drawing speed) | Promoted 2026-12-02, unreleased; project not regenerated yet |
 | `pkFreeze` | `commands/pkFreeze.py` (no GH) | `specs/2026-12-01-pkFreeze-design.md`, `plans/2026-12-01-pkFreeze.md` | Promoted 2026-12-02, unreleased; project not regenerated yet |
+| `pkGapCurves` | `commands/pkGapCurves.py`, GH `grasshopper/pkGapCurves.py` | `specs/2026-12-11-pkGapCurves-design.md`, `plans/2026-12-11-pkGapCurves.md` | Promoted 2026-12-11, unreleased; project not regenerated yet |
 | Block groups spike | `sandbox/spikeBlockGroups.py` | — | Done: groups are lost in script-built definitions and after Explode, user text survives; native `_Block` renames groups and keeps one per object |
 | Release script | `tools/release.py`, logic in `tools/releasing.py` | `specs/2026-11-28-release-script-design.md`, `plans/2026-11-28-release-script.md` | Done, used for 0.1.0; see `docs/releasing.md` |
 | Read/Write CSV | — | — | Dropped (LunchBox is enough) |
@@ -130,6 +131,12 @@ Do this only after the user approves the prototype in Rhino:
   working file (`WriteFile` with `UpdateDocumentPath = False`), keeping the
   document's modified flag; `Name=Number/Date`, `SaveCurrent=No/Yes`. Logic
   in `freeze.py`.
+- **pkGapCurves**: cuts a gap in curves around points (crossings, labels).
+  Per point and per pass of a curve within `Tolerance`, the stretch inside the
+  sphere of diameter `Gap` centred on the closest point is removed; gaps on
+  one curve merge; a curve entirely inside a gap is left and reported.
+  Points come from the selection or `Int` snaps; `DeleteCutters`. Logic in
+  `gaps.py`, Rhino side in `rhinogaps.py`.
 
 ### Rhino test checklists
 
@@ -190,6 +197,26 @@ Do this only after the user approves the prototype in Rhino:
   4. `SaveCurrent=Yes`: freeze written and working file saved.
   5. A never saved document: error, nothing written.
   6. Open a freeze: same objects, layers, materials and blocks.
+- **pkGapCurves** (passed on 2026-12-11, Rhino 8, as a prototype, run by
+  Claude through the Rhino MCP; 3 not checked: hand picking needs clicks;
+  9 GH run as a script with simulated inputs, not on a canvas):
+  1. A grid of lines, points at the crossings, only the horizontals
+     selected: horizontals get centred gaps, verticals intact, points
+     deleted.
+  2. Both families selected: every line interrupted at each point.
+  3. No points selected: pick with `Int` snaps, Enter; same result, nothing
+     added.
+  4. A point off the curve by less than `Tolerance`: gap centred on the
+     curve; by more: point kept and reported.
+  5. An arc, a polycurve and a closed circle: types kept; the circle becomes
+     one open arc.
+  6. A curve bending back into the circle: only the stretch through the
+     point is removed. A curve crossing itself at the point: both passes get
+     a gap.
+  7. Two close points on one line: one merged gap. A point near an end: the
+     line is shortened.
+  8. A short curve entirely inside the gap: untouched, reported.
+  9. `DeleteCutters=No`; Undo; the GH component on the same curves.
 
 ### Known minor issues (deferred)
 
@@ -239,6 +266,15 @@ Do this only after the user approves the prototype in Rhino:
     rename and redefine pass) and the pan/zoom feel on a real plan;
   - overlapping dots stack by group, not by object order.
 - pkFreeze: materials in a freeze not checked (the test file had none).
+- pkGapCurves:
+  - not checked by hand: picking points, the GH component on a canvas, and
+    options typed on the command line with a preselection (the command ran
+    before reading them in the MCP test);
+  - `_length`/`_param_tol` are copied from `rhinoclip.py`; `pkClipCurves`
+    still turns a circle trimmed across its seam into a two-arc PolyCurve
+    (`rhinogaps._trim` moves the seam first);
+  - the "gaps" count adds overlapping gaps once per point;
+  - no PNG icon (SVG only).
 - The Rhino MCP slot is pruned when a file is opened or `New` runs; Rhino
   keeps running and is adopted again by `list_slots`.
 

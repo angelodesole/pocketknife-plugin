@@ -119,22 +119,25 @@ def _closest_in_run(
     The closest point is found on the trimmed run, then mapped back to the
     curve. ``curve.ClosestPoint`` may land on another branch through the
     same 3D point (a self-crossing), so a parameter outside the run is
-    searched again locally, seeded inside the run.
+    searched again locally, seeded inside the run. If the run cannot be
+    trimmed, the local search goes toward ``point`` itself. Returns None
+    when no parameter inside the run is found.
     """
     seed = piece_mid(run, _domain(curve))
-    target = curve.PointAt(seed)
+    target = point
     sub = curve.Trim(run.t0, run.t1)
-    if sub is not None:
-        ok, s = sub.ClosestPoint(point)
-        if ok:
-            target = sub.PointAt(s)
-    ok, t = curve.ClosestPoint(target)
-    if (
-        ok
-        and in_interval(t, run.t0, run.t1)
-        and curve.PointAt(t).DistanceTo(target) <= tol
-    ):
-        return t
+    ok, s = sub.ClosestPoint(point) if sub is not None else (False, 0.0)
+    if ok:
+        target = sub.PointAt(s)
+        ok, t = curve.ClosestPoint(target)
+        if (
+            ok
+            and in_interval(t, run.t0, run.t1)
+            and curve.PointAt(t).DistanceTo(target) <= tol
+        ):
+            return t
+    # Trim failed or the map-back left the run: search from inside the run
+    # (toward ``point`` itself when there is no trimmed run).
     ok, t = curve.LocalClosestPoint(target, seed)
     if ok and in_interval(t, run.t0, run.t1):
         return t

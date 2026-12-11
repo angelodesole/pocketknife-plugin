@@ -207,6 +207,21 @@ def icon_clip_curves(t: dict) -> str:
     return _svg(mask + outside + inside)
 
 
+def icon_gap_curves(t: dict) -> str:
+    """A line passing under another: broken by a gap circle at the crossing."""
+    line, soft = t["line"], t["soft"]
+    circle = (
+        f'<circle cx="12" cy="12" r="4.5" fill="none" stroke="{soft}" '
+        'stroke-width="1" stroke-dasharray="1.6 1.2"/>'
+    )
+    over = f'<path d="M12 2.5 V21.5" fill="none" stroke="{line}" {STROKE}/>'
+    under = (
+        f'<path d="M2.5 12 H7.5 M16.5 12 H21.5" fill="none" stroke="{BLUE}" '
+        'stroke-width="1.6" stroke-linecap="round"/>'
+    )
+    return _svg(circle + over + under)
+
+
 def icon_rebuild_curves(t: dict) -> str:
     """A faceted arc (ghost) and the true arc rebuilt over it."""
     line, soft = t["line"], t["soft"]
@@ -305,6 +320,7 @@ COMMAND_ICONS = {
     "pkOrientToMinRect": icon_orient_to_min_rect,
     "pkCleanCurves": icon_clean_curves,
     "pkClipCurves": icon_clip_curves,
+    "pkGapCurves": icon_gap_curves,
     "pkRebuildCurves": icon_rebuild_curves,
     "pkFootprint": icon_footprint,
     "pkBlockNames": icon_block_names,

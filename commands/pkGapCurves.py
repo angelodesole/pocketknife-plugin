@@ -1,7 +1,7 @@
 #! python3
 """Open gaps in curves around points, like a hidden-line break.
 
-Prototype of the Pocket Knife command. Run it with _RunPythonScript.
+Pocket Knife command. Also runnable from the repository with _RunPythonScript.
 Select curves and point objects (or pick points when none are selected).
 Around the closest point on each curve within Tolerance, the stretch of the
 curve inside a circle of diameter Gap is removed. Curves lying entirely
@@ -11,13 +11,13 @@ inside a gap are left untouched.
 import os
 import sys
 
-_SRC = os.path.normpath(
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
-)
-if _SRC not in sys.path:
-    sys.path.insert(0, _SRC)
-for _name in [m for m in sys.modules if m.split(".")[0] == "pocketknife"]:
-    del sys.modules[_name]
+try:
+    import pocketknife  # noqa: F401  Installed with the plug-in.
+except ImportError:
+    # Development: run from the repository with _RunPythonScript.
+    sys.path.insert(
+        0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
+    )
 
 import Rhino
 import scriptcontext as sc
@@ -117,10 +117,12 @@ def main():
         cut = [i for i in result.cut if i not in not_added]
         for i in cut:
             doc.Objects.Delete(targets[i], True)
+        # Only points whose gap is on a curve actually replaced count as used.
+        used = {j for i in cut for j in result.used_by[i]}
         if values["DeleteCutters"] == "Yes":
-            for i in result.used:
-                if i < len(point_objects):
-                    doc.Objects.Delete(point_objects[i], True)
+            for j in sorted(used):
+                if j < len(point_objects):
+                    doc.Objects.Delete(point_objects[j], True)
     finally:
         if undo:
             doc.EndUndoRecord(undo)
@@ -135,7 +137,7 @@ def main():
     gaps = result.gaps
     if not_added:
         gaps -= sum(result.gap_counts[i] for i in not_added)
-    missed = len(points) - len(set(result.used))
+    missed = len(points) - len(used)
     print(
         f"pkGapCurves: {gaps} gaps in {len(cut)} curves; "
         f"{missed} points cut nothing; {len(result.inside)} curves inside a "

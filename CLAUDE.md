@@ -87,7 +87,7 @@ Do this only after the user approves the prototype in Rhino:
 | `pkInfo` | `commands/pkInfo.py` (no GH) | `specs/2026-11-28-pkInfo-design.md`, `plans/2026-11-28-pkInfo.md` | Released in 0.1.0 |
 | `pkBlockNames` | `commands/pkBlockNames.py` (no GH) | `specs/2026-12-01-pkBlockNames-design.md`, `plans/2026-12-01-pkBlockNames.md` (Task 2b: drawing speed) | Promoted 2026-12-02, unreleased; project not regenerated yet |
 | `pkFreeze` | `commands/pkFreeze.py` (no GH) | `specs/2026-12-01-pkFreeze-design.md`, `plans/2026-12-01-pkFreeze.md` | Promoted 2026-12-02, unreleased; project not regenerated yet |
-| `pkGapCurves` | `sandbox/pkGapCurves.py`, GH `grasshopper/pkGapCurves.py` | `specs/2026-12-11-pkGapCurves-design.md`, `plans/2026-12-11-pkGapCurves.md` | Prototype, tested in Rhino 2026-12-11 (via MCP), awaiting the user's approval |
+| `pkGapCurves` | `commands/pkGapCurves.py`, GH `grasshopper/pkGapCurves.py` | `specs/2026-12-11-pkGapCurves-design.md`, `plans/2026-12-11-pkGapCurves.md` | Promoted 2026-12-11, unreleased; project not regenerated yet |
 | Block groups spike | `sandbox/spikeBlockGroups.py` | — | Done: groups are lost in script-built definitions and after Explode, user text survives; native `_Block` renames groups and keeps one per object |
 | Release script | `tools/release.py`, logic in `tools/releasing.py` | `specs/2026-11-28-release-script-design.md`, `plans/2026-11-28-release-script.md` | Done, used for 0.1.0; see `docs/releasing.md` |
 | Read/Write CSV | — | — | Dropped (LunchBox is enough) |
@@ -266,6 +266,15 @@ Do this only after the user approves the prototype in Rhino:
     rename and redefine pass) and the pan/zoom feel on a real plan;
   - overlapping dots stack by group, not by object order.
 - pkFreeze: materials in a freeze not checked (the test file had none).
+- pkGapCurves:
+  - not checked by hand: picking points, the GH component on a canvas, and
+    options typed on the command line with a preselection (the command ran
+    before reading them in the MCP test);
+  - `_length`/`_param_tol` are copied from `rhinoclip.py`; `pkClipCurves`
+    still turns a circle trimmed across its seam into a two-arc PolyCurve
+    (`rhinogaps._trim` moves the seam first);
+  - the "gaps" count adds overlapping gaps once per point;
+  - no PNG icon (SVG only).
 - The Rhino MCP slot is pruned when a file is opened or `New` runs; Rhino
   keeps running and is adopted again by `list_slots`.
 

@@ -45,6 +45,8 @@ class GapResult(NamedTuple):
         used: Indices in ``points`` that made at least one gap on a cut curve.
         gaps: Gaps made on cut curves, merged gaps counted once per input gap.
         gap_counts: Gaps made on each cut curve, by index in ``curves``.
+        used_by: Indices in ``points`` that made a gap on each cut curve, by
+            index in ``curves``.
     """
 
     pieces: list
@@ -55,6 +57,7 @@ class GapResult(NamedTuple):
     used: list
     gaps: int
     gap_counts: dict
+    used_by: dict
 
 
 def _domain(curve: rg.Curve) -> tuple[float, float]:
@@ -229,7 +232,7 @@ def gap_curves(
         The gap result. Inputs not listed in ``cut``, ``inside`` or
         ``failed`` got no gap.
     """
-    result = GapResult([], [], [], [], [], [], 0, {})
+    result = GapResult([], [], [], [], [], [], 0, {}, {})
     used: set[int] = set()
     gaps = 0
     for k, curve in enumerate(curves):
@@ -277,5 +280,6 @@ def gap_curves(
         used |= makers
         gaps += len(intervals)
         result.gap_counts[k] = len(intervals)
+        result.used_by[k] = sorted(makers)
     result.used.extend(sorted(used))
     return result._replace(gaps=gaps)

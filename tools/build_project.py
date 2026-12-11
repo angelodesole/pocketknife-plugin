@@ -41,7 +41,8 @@ PROJECT_NAME = "PocketKnife"
 DESCRIPTION = (
     "Pocket Knife: free, open-source Rhino 8 commands and Grasshopper "
     "components (layers, inner points, minimum bounding boxes and "
-    "rectangles, curve cleaning, clipping and rebuilding, footprints)."
+    "rectangles, curve cleaning, clipping, rebuilding and gaps, footprints, "
+    "block names, freezes)."
 )
 AUTHOR = "extrdd"
 AUTHOR_EMAIL = "hello@extrdd.com"

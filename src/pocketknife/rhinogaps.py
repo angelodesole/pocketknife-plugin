@@ -74,6 +74,22 @@ def _length(curve: rg.Curve, piece: Piece) -> float:
     )
 
 
+def _trim(curve: rg.Curve, piece: Piece):
+    """Trims a piece, keeping the curve type across the seam of a closed curve.
+
+    ``Trim`` across the seam returns a two-segment ``PolyCurve``; moving the
+    seam to the piece start first keeps a circle an arc and a polyline a
+    polyline. The seam move keeps the parameter scale, so the piece end lies
+    one domain length further on.
+    """
+    if piece.t0 <= piece.t1 or not curve.IsClosed:
+        return curve.Trim(piece.t0, piece.t1)
+    moved = curve.DuplicateCurve()
+    if not moved.ChangeClosedCurveSeam(piece.t0):
+        return curve.Trim(piece.t0, piece.t1)
+    return moved.Trim(moved.Domain.Min, piece.t1 + curve.Domain.Length)
+
+
 def _crossings(curve: rg.Curve, brep: rg.Brep, tol: float) -> list[float]:
     """Curve parameters where the curve meets a brep; empty on failure."""
     # Overload (curve, brep, tol, angleTol, out double[] t): pythonnet returns
@@ -250,7 +266,7 @@ def gap_curves(
         if not kept:
             result.inside.append(k)
             continue
-        trimmed = [curve.Trim(p.t0, p.t1) for p in kept]
+        trimmed = [_trim(curve, p) for p in kept]
         if any(c is None or not c.IsValid for c in trimmed):
             # Never lose geometry: leave the curve as it is.
             result.failed.append(k)

@@ -87,7 +87,7 @@ Do this only after the user approves the prototype in Rhino:
 | `pkInfo` | `commands/pkInfo.py` (no GH) | `specs/2026-11-28-pkInfo-design.md`, `plans/2026-11-28-pkInfo.md` | Released in 0.1.0 |
 | `pkBlockNames` | `commands/pkBlockNames.py` (no GH) | `specs/2026-12-01-pkBlockNames-design.md`, `plans/2026-12-01-pkBlockNames.md` (Task 2b: drawing speed) | Promoted 2026-12-02, unreleased; project not regenerated yet |
 | `pkFreeze` | `commands/pkFreeze.py` (no GH) | `specs/2026-12-01-pkFreeze-design.md`, `plans/2026-12-01-pkFreeze.md` | Promoted 2026-12-02, unreleased; project not regenerated yet |
-| `pkGapCurves` | `sandbox/pkGapCurves.py`, GH `grasshopper/pkGapCurves.py` | `specs/2026-12-11-pkGapCurves-design.md`, `plans/2026-12-11-pkGapCurves.md` | Prototype, awaiting the user's Rhino test |
+| `pkGapCurves` | `sandbox/pkGapCurves.py`, GH `grasshopper/pkGapCurves.py` | `specs/2026-12-11-pkGapCurves-design.md`, `plans/2026-12-11-pkGapCurves.md` | Prototype, tested in Rhino 2026-12-11 (via MCP), awaiting the user's approval |
 | Block groups spike | `sandbox/spikeBlockGroups.py` | — | Done: groups are lost in script-built definitions and after Explode, user text survives; native `_Block` renames groups and keeps one per object |
 | Release script | `tools/release.py`, logic in `tools/releasing.py` | `specs/2026-11-28-release-script-design.md`, `plans/2026-11-28-release-script.md` | Done, used for 0.1.0; see `docs/releasing.md` |
 | Read/Write CSV | — | — | Dropped (LunchBox is enough) |
@@ -197,7 +197,9 @@ Do this only after the user approves the prototype in Rhino:
   4. `SaveCurrent=Yes`: freeze written and working file saved.
   5. A never saved document: error, nothing written.
   6. Open a freeze: same objects, layers, materials and blocks.
-- **pkGapCurves** (prototype, not tested in Rhino yet):
+- **pkGapCurves** (passed on 2026-12-11, Rhino 8, as a prototype, run by
+  Claude through the Rhino MCP; 3 not checked: hand picking needs clicks;
+  9 GH run as a script with simulated inputs, not on a canvas):
   1. A grid of lines, points at the crossings, only the horizontals
      selected: horizontals get centred gaps, verticals intact, points
      deleted.
